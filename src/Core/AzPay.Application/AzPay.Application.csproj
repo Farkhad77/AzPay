@@ -8,9 +8,12 @@
 
   <ItemGroup>
     <Folder Include="Abstracts\Services\" />
-    <Folder Include="Abstracts\Repositories\" />
     <Folder Include="DTOs\" />
     <Folder Include="Validations\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AzPay.Domain\AzPay.Domain.csproj" />
   </ItemGroup>
 
 </Project>
