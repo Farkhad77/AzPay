@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using AzPay.Application.Abstracts.Services;
+using AzPay.Persistence.Services;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +18,9 @@ namespace AzPay.Persistence
             services.AddScoped<Application.Abstracts.Repositories.ICardRepository, Repositories.CardRepository>();
             services.AddScoped<Application.Abstracts.Repositories.IBankAccountRepository, Repositories.BankAccountRepository>();
             #endregion
-
+            #region Services
+            services.AddScoped<IUserService, UserService>();
+            #endregion
         }
 
     }
