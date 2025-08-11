@@ -96,6 +96,7 @@ builder.Services.AddAuthentication(options =>
         };
     });
 builder.Services.RegisterService();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

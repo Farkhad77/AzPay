@@ -10,43 +10,55 @@ namespace AzPay.Application.Shared
     {
         public static class Card
         {
-            public const string Create = "Card.Create";
-            public const string Update = "Card.Update";
+            public const string Create = "Card.Create";         
             public const string Block = "Card.Block";
             public const string Delete = "Card.Delete";
             public const string GetAll = "Card.GetAll";
             public const string GetById = "Card.GetById";
             public const string GetCardByAccountId = "Card.GetCardByAccountId";
-           
+            public const string GetCardByUserId = "Card.GetCardByUserId";
+            public const string GetCardByCardNumber = "Card.GetCardByCardNumber";
+            public const string Update = "Card.Update";
+
+
+            public static List<string> All = new()
+           {
+              Create,
+              Block,
+              Delete,
+              GetAll,
+              GetById,
+              GetCardByAccountId,
+              GetCardByUserId,
+              GetCardByCardNumber,
+              Update
+
+           };
+        }
+        public static class BankAccount
+        {
+            public const string Update = "BankAccount.Update";
+            public const string Create = "BankAccount.Create";
+            public const string Freeze = "BankAccount.Freeze";
+            public const string UnFreeze = "BankAccount.UnFreeze";
+            public const string Delete = "BankAccount.Delete";
+            public const string OrderCard = "BankAccount.OrderCard";
+            public const string Withdraw = "BankAccount.Withdraw";
+            public const string ViewOwnTransactions = "BankAccount.ViewOwnTransactions";
+            public const string GetAll = "BankAccount.GetAll";
+            public const string GetById = "BankAccount.GetById";
+            public const string GetAllByUserId = "BankAccount.GetAllByUserId";
 
             public static List<string> All = new()
            {
               Create,
               Update,
-              Block,
+              Freeze,
+              UnFreeze,
               Delete,
-              GetAll,
-              GetById,
-              GetCardByAccountId
-              
-           };
-        }
-        public static class BankAccount
-        {
-            public const string Create = "BankAccount.Create";
-            public const string Block = "BankAccount.Block";
-            public const string Delete = "BankAccount.Delete";
-            public const string SendMoney = "Card.SendMoney";
-            public const string GetAll = "Card.GetAll";
-            public const string GetById = "Card.GetById";
-            public const string GetAllByUserId = "Card.GetAllByUserId";
-
-            public static List<string> All = new()
-           {
-              Create,
-              Block,
-              Delete,
-              SendMoney
+              Withdraw,
+              OrderCard,
+              ViewOwnTransactions,
            };
         }
         public static class Role
@@ -81,25 +93,25 @@ namespace AzPay.Application.Shared
         }
         public static class Transaction
         {
-            public const string Create = "Transaction.Create";
+            public const string Create = "Transaction.Create";       
             public const string GetAll = "Transaction.GetAll";
             public const string GetById = "Transaction.GetById";
             public const string GetByCardId = "Transaction.GetByCardId";
             public const string GetByAccountId = "Transaction.GetByAccountId";
             public const string GetByUserId = "Transaction.GetByUserId";
-            public const string Transfer = "Transaction.Transfer";
-            public const string Transactions = "Transaction.Transactions";
+            
+            
 
             public static List<string> All = new()
             {
-                Create,
+                Create,              
                 GetAll,
                 GetById,
                 GetByCardId,
                 GetByAccountId,
                 GetByUserId,
-                Transfer,
-                Transactions
+              
+              
             };
         }
 

@@ -20,6 +20,7 @@ namespace AzPay.Persistence
             #endregion
             #region Services
             services.AddScoped<IUserService, UserService>();
+            services.AddScoped<IRoleService, RoleService>();
             #endregion
         }
 
