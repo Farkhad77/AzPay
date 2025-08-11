@@ -24,16 +24,18 @@ namespace AzPay.Persistence.Services
         private readonly SignInManager<User> _signInManager;
         private readonly JWTSettings _jwtSetting;
         private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IRoleService _roleService;
 
         public UserService(UserManager<User> userManager, SignInManager<User> signInManager,
             IOptions<JWTSettings> jwtSetting,
-            RoleManager<IdentityRole> roleManager
+            RoleManager<IdentityRole> roleManager, IRoleService roleService
             )
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _jwtSetting = jwtSetting.Value;
             _roleManager = roleManager;
+            _roleService = roleService;
 
         }
 
@@ -59,7 +61,7 @@ namespace AzPay.Persistence.Services
                 return new BaseResponse<string>(errorsMessage, HttpStatusCode.BadRequest);
             }
 
-            /*var roleName = dto.Role.ToString();
+            var roleName = dto.Role.ToString();
 
             // ✅ Əgər rol mövcud deyilsə, qeydiyyat uğursuz olur
             if (!await _roleManager.RoleExistsAsync(roleName))
@@ -67,7 +69,7 @@ namespace AzPay.Persistence.Services
                 return new BaseResponse<string>($"Role '{roleName}' is not available", HttpStatusCode.BadRequest);
             }
 
-            await _userManager.AddToRoleAsync(newUser, roleName);*/
+            await _userManager.AddToRoleAsync(newUser, roleName);
 
             return new BaseResponse<string>("Email registered successfully", HttpStatusCode.Created);
         }
@@ -103,7 +105,7 @@ namespace AzPay.Persistence.Services
         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
     };
 
-            /* Rolları JWT-yə əlavə et
+            // Rolları JWT-yə əlavə et
             foreach (var role in userRoles)
             {
                 claims.Add(new Claim(ClaimTypes.Role, role));
@@ -112,7 +114,7 @@ namespace AzPay.Persistence.Services
             foreach (var permission in permissions)
             {
                 claims.Add(new Claim("permission", permission));
-            }*/
+            }
 
             // Token ayarları
             var tokenDescriptor = new SecurityTokenDescriptor
