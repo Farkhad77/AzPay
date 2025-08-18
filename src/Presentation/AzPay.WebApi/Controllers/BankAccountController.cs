@@ -1,0 +1,95 @@
+﻿using AzPay.Application.Abstracts.Services;
+using AzPay.Application.DTOs.BankAccountDTOs;
+using AzPay.Application.Shared;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System.Net;
+
+namespace AzPay.WebApi.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class BankAccountsController : ControllerBase
+    {
+        private readonly IBankAccountService _bankAccountService;
+
+        public BankAccountsController(IBankAccountService bankAccountService)
+        {
+            _bankAccountService = bankAccountService;
+        }
+
+        // POST: api/BankAccounts
+        [HttpPost]
+        [Authorize(Policy = Permissions.BankAccount.Create)]
+        public async Task<IActionResult> Create([FromBody] BankAccountCreateDto dto)
+        {
+            if (dto == null || string.IsNullOrWhiteSpace(dto.UserId))
+            {
+                return BadRequest("UserId is required.");
+            }
+
+            var bankAccount = await _bankAccountService.CreateAsync(dto);
+
+            // Sadəcə IBAN-ı geri qaytarır
+            return Ok(new
+            {
+                bankAccount.Id,
+                bankAccount.IBAN,
+                bankAccount.UserId,
+                bankAccount.CreatedAt
+            });
+        }
+        [HttpDelete]
+        [Authorize(Policy = Permissions.BankAccount.Delete)] // Admin/Moderator
+        public async Task<IActionResult> Delete([FromBody] BankAccountDeleteDto dto)
+        {
+            if (dto == null || dto.Id == Guid.Empty)
+            {
+                return BadRequest("Bank account Id is required.");
+            }
+
+            var result = await _bankAccountService.DeleteAsync(dto);
+
+            if (!result)
+                return NotFound("Bank account not found.");
+
+            return Ok("Bank account deleted successfully.");
+        }
+        [HttpGet]
+        [Authorize(Policy = Permissions.BankAccount.GetAll)] // Admin/Moderator
+        public async Task<IActionResult> GetAll()
+        {
+            var response = await _bankAccountService.GetAllAsync();
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpGet("{id:guid}")]
+        [Authorize(Policy = Permissions.BankAccount.GetById)] // Admin/Moderator
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var response = await _bankAccountService.GetByIdAsync(id);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpGet("ByUser/{userId}")]
+        [Authorize(Policy = Permissions.BankAccount.GetAllByUserId)] // Admin/Moderator
+        public async Task<IActionResult> GetByUserId(string userId)
+        {
+            var response = await _bankAccountService.GetByUserIdAsync(userId);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpPost("Withdraw")]
+        [Authorize(Policy = Permissions.BankAccount.Withdraw)]
+        public async Task<IActionResult> Withdraw([FromBody] BankAccountWithdrawDto dto)
+        {
+            var userId = User.FindFirst("nameid")?.Value;
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized(new BaseResponse<string>("User not found in token", false, HttpStatusCode.Unauthorized));
+
+            // Servis özü userId ilə yoxlayır
+            var response = await _bankAccountService.WithdrawAsync(userId, dto);
+
+            // Əgər account user-a aid deyilsə, NotFound qaytaracaq
+            return StatusCode((int)response.StatusCode, response);
+        }
+    }
+}

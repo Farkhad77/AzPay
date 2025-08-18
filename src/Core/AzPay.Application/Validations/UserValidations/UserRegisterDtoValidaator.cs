@@ -27,6 +27,14 @@ namespace AzPay.Application.Validations.UserValidations
                 .EmailAddress().WithMessage("Invalid email format.");
             RuleFor(x => x.Role)
                  .NotEmpty().WithMessage("Fullname is required.");
+            RuleFor(x => x.PhoneNumber)
+               .NotEmpty().WithMessage("Telefon nömrəsi boş ola bilməz.")
+               .Matches(@"^(\+994|0)(50|51|55|70|77|99)\d{7}$")
+               .WithMessage("Telefon nömrəsi düzgün formatda deyil. Məs: +994501234567 və ya 0501234567");
+
+
+
+
 
         }
     }

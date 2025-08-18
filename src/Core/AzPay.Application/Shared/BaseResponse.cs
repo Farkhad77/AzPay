@@ -15,7 +15,7 @@ namespace AzPay.Application.Shared
         public HttpStatusCode StatusCode { get; set; }
 
 
-        public BaseResponse(HttpStatusCode statusCode)
+        public BaseResponse(List<Domain.Entities.BankAccount> accounts, HttpStatusCode statusCode)
         {
 
             StatusCode = statusCode;
@@ -39,7 +39,7 @@ namespace AzPay.Application.Shared
             Data = data;
             StatusCode = statusCode;
         }
-        public BaseResponse(T data, HttpStatusCode statusCode)
+        public BaseResponse(T data, string v, HttpStatusCode statusCode)
         {
             Data = data;
             StatusCode = statusCode;

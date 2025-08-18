@@ -14,5 +14,7 @@ namespace AzPay.Application.DTOs.UserDTOs
         public string Password { get; set; } = null!;
         public string Email { get; set; } = null!;
         public UserRole Role { get; set; }
+        public string PhoneNumber { get; set; }
+        public string PersonalNO { get; set; } = null!;
     }
 }

@@ -9,6 +9,7 @@ namespace AzPay.Domain.Entities
 {
     public class User : IdentityUser
     {
+        public string PersonalNO { get; set; } = null!;
         public string FullName { get; set; }
         public string? RefreshToken { get; set; }
         public DateTime? ExpiryDate { get; set; }

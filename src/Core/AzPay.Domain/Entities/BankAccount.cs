@@ -8,7 +8,7 @@ namespace AzPay.Domain.Entities
 {
     public class BankAccount: BaseEntity
     {
-        public string AccountNumber { get; set; } = null!;
+        
         public string IBAN { get; set; } = null!;
         public decimal Balance { get; set; } = 0;
 
