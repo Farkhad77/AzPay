@@ -1,0 +1,21 @@
+﻿using AzPay.Application.DTOs.BankAccountDTOs;
+using AzPay.Application.Shared;
+using AzPay.Domain.Entities;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace AzPay.Application.Abstracts.Services
+{
+    public interface IBankAccountService
+    {
+        Task<BankAccount> CreateAsync(BankAccountCreateDto dto);
+        Task<bool> DeleteAsync(BankAccountDeleteDto dto);
+        Task<BaseResponse<List<BankAccountDto>>> GetAllAsync();
+        Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id);
+        Task<BaseResponse<IEnumerable<BankAccountDto>>> GetByUserIdAsync(string userId);
+        Task<BaseResponse<string>> WithdrawAsync(string userId, BankAccountWithdrawDto dto);
+    }
+}

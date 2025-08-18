@@ -1,0 +1,146 @@
+﻿using AzPay.Application.Abstracts.Services;
+using AzPay.Application.DTOs.BankAccountDTOs;
+using AzPay.Application.Shared;
+using AzPay.Domain.Entities;
+using AzPay.Persistence.Contexts;
+using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace AzPay.Persistence.Services
+{
+    public class BankAccountService : IBankAccountService
+    {
+        private readonly AzPayDbContext _context;
+        private readonly IbanGenerator _ibanGenerator;
+
+        public BankAccountService(AzPayDbContext context)
+        {
+            _context = context;
+            _ibanGenerator = new IbanGenerator();
+        }
+
+        public async Task<BankAccount> CreateAsync(BankAccountCreateDto dto)
+        {
+            // GUID-dən 20 simvol çıxarırıq (unikaldır)
+            string randomAccountNumber = Guid.NewGuid().ToString("N").Substring(0, 20);
+
+            // IBAN yaradılır
+            string iban = _ibanGenerator.GenerateIban(randomAccountNumber);
+
+            var account = new BankAccount
+            {
+                UserId = dto.UserId,
+                IBAN = iban,
+                CreatedAt = DateTime.UtcNow,
+                Balance = 0 // Yeni hesab üçün balans sıfırdır
+            };
+
+            _context.BankAccounts.Add(account);
+            await _context.SaveChangesAsync();
+
+            return account;
+        }
+        public async Task<bool> DeleteAsync(BankAccountDeleteDto dto)
+        {
+            var account = await _context.BankAccounts.FindAsync(dto.Id);
+            if (account == null)
+            {
+                return false; // tapılmadı
+            }
+
+            _context.BankAccounts.Remove(account);
+            await _context.SaveChangesAsync();
+
+            return true; // uğurla silindi
+        }
+        public async Task<BaseResponse<List<BankAccountDto>>> GetAllAsync()
+        {
+            var accounts = await _context.BankAccounts
+                .Select(b => new BankAccount
+                {
+                    Id = b.Id,
+                    IBAN = b.IBAN,
+                    UserId = b.UserId,
+                    CreatedAt = b.CreatedAt,
+                    Balance = b.Balance
+                })
+                .ToListAsync();
+
+            if (accounts == null || !accounts.Any())
+            {
+                return new BaseResponse<List<BankAccountDto>>("No bank accounts found", false, HttpStatusCode.NotFound);
+            }
+
+            return new BaseResponse<List<BankAccountDto>>( accounts, HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id)
+        {
+            var account = await _context.BankAccounts
+                .Where(b => b.Id == id)
+                .Select(b => new BankAccountDto
+                {
+                    Id = b.Id,
+                    IBAN = b.IBAN,
+                    UserId = b.UserId,
+                    CreatedAt = b.CreatedAt,
+                    Balance = b.Balance 
+                })
+                .FirstOrDefaultAsync();
+
+            if (account == null)
+            {
+                return new BaseResponse<BankAccountDto>("Bank account not found", false, HttpStatusCode.NotFound);
+            }
+
+            return new BaseResponse<BankAccountDto>(account, "Bank account retrieved successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<IEnumerable<BankAccountDto>>> GetByUserIdAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return new BaseResponse<IEnumerable<BankAccountDto>>("UserId is required", false, HttpStatusCode.BadRequest);
+
+            var accounts = await _context.BankAccounts
+                .Where(b => b.UserId == userId)
+                .Select(b => new BankAccountDto
+                {
+                    Id = b.Id,
+                    IBAN = b.IBAN,
+                    UserId = b.UserId,
+                    CreatedAt = b.CreatedAt,
+                    Balance = b.Balance
+                })
+                .ToListAsync();
+
+            if (!accounts.Any())
+                return new BaseResponse<IEnumerable<BankAccountDto>>("No bank accounts found for this user", false, HttpStatusCode.NotFound);
+
+            return new BaseResponse<IEnumerable<BankAccountDto>>(accounts, "Bank accounts retrieved successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<string>> WithdrawAsync(string userId, BankAccountWithdrawDto dto)
+        {
+            var account = await _context.BankAccounts
+                .FirstOrDefaultAsync(b => b.Id == dto.BankAccountId && b.UserId == userId);
+
+            if (account == null)
+                return new BaseResponse<string>("Bank account not found", false, HttpStatusCode.NotFound);
+
+            if (dto.Amount <= 0)
+                return new BaseResponse<string>("Withdrawal amount must be greater than zero", false, HttpStatusCode.BadRequest);
+
+            if (account.Balance < dto.Amount)
+                return new BaseResponse<string>("Insufficient funds", false, HttpStatusCode.BadRequest);
+
+            account.Balance -= dto.Amount;
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>($"Withdrawal of {dto.Amount:C} successful", HttpStatusCode.OK);
+        }
+    }
+
+}

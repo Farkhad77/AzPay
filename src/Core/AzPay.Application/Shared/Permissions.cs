@@ -38,16 +38,16 @@ namespace AzPay.Application.Shared
         public static class BankAccount
         {
             public const string Update = "BankAccount.Update";
-            public const string Create = "BankAccount.Create";
+            public const string Create = "BankAccount.Create";//ok
             public const string Freeze = "BankAccount.Freeze";
             public const string UnFreeze = "BankAccount.UnFreeze";
-            public const string Delete = "BankAccount.Delete";
+            public const string Delete = "BankAccount.Delete";//ok
             public const string OrderCard = "BankAccount.OrderCard";
-            public const string Withdraw = "BankAccount.Withdraw";
+            public const string Withdraw = "BankAccount.Withdraw";//ok
             public const string ViewOwnTransactions = "BankAccount.ViewOwnTransactions";
-            public const string GetAll = "BankAccount.GetAll";
-            public const string GetById = "BankAccount.GetById";
-            public const string GetAllByUserId = "BankAccount.GetAllByUserId";
+            public const string GetAll = "BankAccount.GetAll";//ok
+            public const string GetById = "BankAccount.GetById";//ok
+            public const string GetAllByUserId = "BankAccount.GetAllByUserId";//ok
 
             public static List<string> All = new()
            {

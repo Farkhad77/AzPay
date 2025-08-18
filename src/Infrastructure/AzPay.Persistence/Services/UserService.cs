@@ -15,6 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
 
 namespace AzPay.Persistence.Services
 {
@@ -46,12 +47,26 @@ namespace AzPay.Persistence.Services
             {
                 return new BaseResponse<string>("This account already exists", HttpStatusCode.BadRequest);
             }
+            var existPhone = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+            if (existPhone != null)
+            {
+                return new BaseResponse<string>("This phone number is already registered", HttpStatusCode.BadRequest);
+            }
+            var existPersonalNo = await _userManager.Users
+        .FirstOrDefaultAsync(u => u.PersonalNO == dto.PersonalNO);
+            if (existPersonalNo != null)
+            {
+                return new BaseResponse<string>("This personal number is already registered", HttpStatusCode.BadRequest);
+            }
 
             User newUser = new()
             {
                 UserName = dto.Email,
                 Email = dto.Email,
-                FullName = dto.FullName
+                FullName = dto.FullName,
+                PhoneNumber = dto.PhoneNumber,
+                PersonalNO = dto.PersonalNO,
             };
 
             IdentityResult identityResult = await _userManager.CreateAsync(newUser, dto.Password);

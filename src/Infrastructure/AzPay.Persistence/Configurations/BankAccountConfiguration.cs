@@ -16,7 +16,7 @@ namespace AzPay.Persistence.Configurations
         {
             builder.HasKey(x => x.Id);
 
-            builder.Property(x => x.AccountNumber)
+            builder.Property(x => x.IBAN)
                 .IsRequired()
                 .HasMaxLength(50);
 
