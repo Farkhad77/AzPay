@@ -1,4 +1,5 @@
-﻿using System;
+﻿using AzPay.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,7 +12,7 @@ namespace AzPay.Domain.Entities
         
         public string IBAN { get; set; } = null!;
         public decimal Balance { get; set; } = 0;
-
+        public BankAccountStatus Status { get; set; } = BankAccountStatus.Active;
         public string UserId { get; set; }
         public User User { get; set; } = null!;
 

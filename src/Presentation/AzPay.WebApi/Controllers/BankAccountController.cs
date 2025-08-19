@@ -109,6 +109,21 @@ namespace AzPay.WebApi.Controllers
             var result = await _bankAccountService.ApproveCardAsync(dto);
             return StatusCode((int)result.StatusCode, result);
         }
+        [HttpPost("{accountId}/freeze")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> FreezeBankAccount(Guid accountId)
+        {
+            var result = await _bankAccountService.FreezeBankAccountAsync(accountId);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        [HttpPost("{accountId}/unfreeze")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> UnfreezeBankAccount(Guid accountId)
+        {
+            var result = await _bankAccountService.UnfreezeBankAccountAsync(accountId);
+            return StatusCode((int)result.StatusCode, result);
+        }
     }
 }
 
