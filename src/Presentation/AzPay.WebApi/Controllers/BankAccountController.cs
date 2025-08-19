@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
+using System.Security.Claims;
 
 namespace AzPay.WebApi.Controllers
 {
@@ -91,5 +92,23 @@ namespace AzPay.WebApi.Controllers
             // Əgər account user-a aid deyilsə, NotFound qaytaracaq
             return StatusCode((int)response.StatusCode, response);
         }
+        [HttpPost("order-card")]
+        public async Task<IActionResult> OrderCard(BankAccountOrderCardDto dto)
+        {
+            // Token-dən userId oxunur
+            string userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var result = await _bankAccountService.OrderCardAsync(dto, userId);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        [HttpPost("approve")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> ApproveCard([FromBody] BankAccountApproveCardDto dto)
+        {
+            var result = await _bankAccountService.ApproveCardAsync(dto);
+            return StatusCode((int)result.StatusCode, result);
+        }
     }
 }
+

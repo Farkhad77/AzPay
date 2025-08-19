@@ -42,7 +42,7 @@ namespace AzPay.Application.Shared
             public const string Freeze = "BankAccount.Freeze";
             public const string UnFreeze = "BankAccount.UnFreeze";
             public const string Delete = "BankAccount.Delete";//ok
-            public const string OrderCard = "BankAccount.OrderCard";
+            public const string OrderCard = "BankAccount.OrderCard";//ok
             public const string Withdraw = "BankAccount.Withdraw";//ok
             public const string ViewOwnTransactions = "BankAccount.ViewOwnTransactions";
             public const string GetAll = "BankAccount.GetAll";//ok

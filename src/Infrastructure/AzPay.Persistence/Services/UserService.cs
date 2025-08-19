@@ -47,14 +47,16 @@ namespace AzPay.Persistence.Services
             {
                 return new BaseResponse<string>("This account already exists", HttpStatusCode.BadRequest);
             }
+
             var existPhone = await _userManager.Users
-            .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+                .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
             if (existPhone != null)
             {
                 return new BaseResponse<string>("This phone number is already registered", HttpStatusCode.BadRequest);
             }
+
             var existPersonalNo = await _userManager.Users
-        .FirstOrDefaultAsync(u => u.PersonalNO == dto.PersonalNO);
+                .FirstOrDefaultAsync(u => u.PersonalNO == dto.PersonalNO);
             if (existPersonalNo != null)
             {
                 return new BaseResponse<string>("This personal number is already registered", HttpStatusCode.BadRequest);
@@ -76,15 +78,16 @@ namespace AzPay.Persistence.Services
                 return new BaseResponse<string>(errorsMessage, HttpStatusCode.BadRequest);
             }
 
-            var roleName = dto.Role.ToString();
+            // Avtomatik "User" rolunu əlavə et
+            var defaultRole = "User";
 
-            // ✅ Əgər rol mövcud deyilsə, qeydiyyat uğursuz olur
-            if (!await _roleManager.RoleExistsAsync(roleName))
+            if (!await _roleManager.RoleExistsAsync(defaultRole))
             {
-                return new BaseResponse<string>($"Role '{roleName}' is not available", HttpStatusCode.BadRequest);
+                // Əgər rol yoxdursa, əvvəlcə yarat
+                await _roleManager.CreateAsync(new IdentityRole(defaultRole));
             }
 
-            await _userManager.AddToRoleAsync(newUser, roleName);
+            await _userManager.AddToRoleAsync(newUser, defaultRole);
 
             return new BaseResponse<string>("Email registered successfully", HttpStatusCode.Created);
         }
