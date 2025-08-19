@@ -17,8 +17,12 @@ namespace AzPay.Persistence.Configurations
             builder.HasKey(x => x.Id);
 
             builder.Property(x => x.CardNumber)
-                .IsRequired()
-                .HasMaxLength(16);
+                .IsRequired() 
+                .HasMaxLength(16)
+                ;
+
+            builder.HasIndex(x => x.CardNumber)
+                .IsUnique();
 
             builder.Property(x => x.CVV)
                 .IsRequired()

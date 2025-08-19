@@ -1,4 +1,5 @@
-﻿using System;
+﻿using AzPay.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -11,6 +12,7 @@ namespace AzPay.Domain.Entities
         public string CardNumber { get; set; } = null!;
         public DateTime ExpiryDate { get; set; }  // MM/YY format
         public string CVV { get; set; } = null!;
+        public CardStatus Status { get; set; } = CardStatus.Pending; // default olaraq Pending
 
         public bool IsBlocked { get; set; } = false;
         public DateTime IssuedAt { get; set; } = DateTime.UtcNow;

@@ -2,6 +2,7 @@
 using AzPay.Application.DTOs.BankAccountDTOs;
 using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
+using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -140,6 +141,58 @@ namespace AzPay.Persistence.Services
             await _context.SaveChangesAsync();
 
             return new BaseResponse<string>($"Withdrawal of {dto.Amount:C} successful", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> OrderCardAsync(BankAccountOrderCardDto dto, string userId)
+        {
+            var account = await _context.BankAccounts
+                .FirstOrDefaultAsync(x => x.Id == dto.BankAccountId && x.UserId == userId);
+
+            if (account == null)
+                return new BaseResponse<string>("Bank account not found or not yours", HttpStatusCode.Forbidden);
+
+            string cardNumber = CardNumberGenerator.GenerateVisaCardNumber();
+
+            var card = new Card
+            {
+                Id = Guid.NewGuid(),
+                CardNumber = cardNumber,
+                CVV = GenerateCVV(),           // CVV burada random təyin olunur
+                BankAccountId = account.Id,
+                Status = CardStatus.Pending,
+                CreatedAt = DateTime.UtcNow,
+                UserId = userId
+            };
+
+            _context.Cards.Add(card);
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>(
+                data: card.Id.ToString(),
+                message: "Card order created. Waiting for approval",
+                statusCode: HttpStatusCode.Created
+            );
+        }
+        private string GenerateCVV()
+        {
+            var random = new Random();
+            return random.Next(100, 999).ToString(); // 3 rəqəmli CVV
+        }
+
+
+        public async Task<BaseResponse<string>> ApproveCardAsync(BankAccountApproveCardDto dto)
+        {
+            var card = await _context.Cards.FirstOrDefaultAsync(c => c.Id == dto.CardId);
+
+            if (card == null)
+                return new BaseResponse<string>("Card not found", HttpStatusCode.NotFound);
+
+            if (card.Status != CardStatus.Pending)
+                return new BaseResponse<string>("Card is already processed", HttpStatusCode.BadRequest);
+
+            card.Status = dto.Status;
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>("Card approved successfully", HttpStatusCode.OK);
         }
     }
 

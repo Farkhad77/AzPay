@@ -17,5 +17,7 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id);
         Task<BaseResponse<IEnumerable<BankAccountDto>>> GetByUserIdAsync(string userId);
         Task<BaseResponse<string>> WithdrawAsync(string userId, BankAccountWithdrawDto dto);
+        Task<BaseResponse<string>> OrderCardAsync(BankAccountOrderCardDto dto, string userId);
+        Task<BaseResponse<string>> ApproveCardAsync(BankAccountApproveCardDto dto);
     }
 }
