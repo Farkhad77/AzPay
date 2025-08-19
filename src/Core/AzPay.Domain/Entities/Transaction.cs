@@ -1,4 +1,5 @@
-﻿using System;
+﻿using AzPay.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -9,7 +10,7 @@ namespace AzPay.Domain.Entities
     public class Transaction:BaseEntity
     {
         public decimal Amount { get; set; }
-        public string Type { get; set; } = null!; // Deposit, Withdraw, Transfer
+        public TransactionType Type { get; set; } 
 
         public Guid FromAccountId { get; set; }
         public BankAccount FromAccount { get; set; } = null!;

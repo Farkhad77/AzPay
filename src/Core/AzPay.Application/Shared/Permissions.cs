@@ -39,8 +39,8 @@ namespace AzPay.Application.Shared
         {
             public const string Update = "BankAccount.Update";
             public const string Create = "BankAccount.Create";//ok
-            public const string Freeze = "BankAccount.Freeze";
-            public const string UnFreeze = "BankAccount.UnFreeze";
+            public const string Freeze = "BankAccount.Freeze";//ok
+            public const string UnFreeze = "BankAccount.UnFreeze";//ok
             public const string Delete = "BankAccount.Delete";//ok
             public const string OrderCard = "BankAccount.OrderCard";//ok
             public const string Withdraw = "BankAccount.Withdraw";//ok

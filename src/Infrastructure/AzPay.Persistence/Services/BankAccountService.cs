@@ -1,5 +1,6 @@
 ﻿using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.BankAccountDTOs;
+using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
@@ -194,6 +195,65 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<string>("Card approved successfully", HttpStatusCode.OK);
         }
+        public async Task<BaseResponse<string>> FreezeBankAccountAsync(Guid accountId)
+        {
+            var account = await _context.BankAccounts.FirstOrDefaultAsync(a => a.Id == accountId);
+            if (account == null)
+                return new BaseResponse<string>("Bank account not found", HttpStatusCode.NotFound);
+
+            if (account.Status == BankAccountStatus.Frozen)
+                return new BaseResponse<string>("Account is already frozen", HttpStatusCode.BadRequest);
+
+            account.Status = BankAccountStatus.Frozen;
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>("Bank account frozen successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> UnfreezeBankAccountAsync(Guid accountId)
+        {
+            var account = await _context.BankAccounts.FirstOrDefaultAsync(a => a.Id == accountId);
+            if (account == null)
+                return new BaseResponse<string>("Bank account not found", HttpStatusCode.NotFound);
+
+            if (account.Status == BankAccountStatus.Active)
+                return new BaseResponse<string>("Account is already active", HttpStatusCode.BadRequest);
+
+            account.Status = BankAccountStatus.Active;
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>("Bank account unfrozen successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<List<TransactionDto>>> ViewOwnTransactionAsync(string userId)
+        {
+            // istifadəçinin bank account-larını tap
+            var accounts = await _context.BankAccounts
+                .Where(a => a.UserId == userId)
+                .Select(a => a.Id)
+                .ToListAsync();
+
+            if (!accounts.Any())
+                return new BaseResponse<List<TransactionDto>>(new List<TransactionDto>(), "No accounts found", HttpStatusCode.NotFound);
+
+            // əməliyyatları gətir
+            var transactions = await _context.Transactions
+                .Where(t => accounts.Contains(t.FromAccountId) || (t.ToAccountId != null && accounts.Contains(t.ToAccountId.Value)))
+                .OrderByDescending(t => t.CreatedAt)
+                .Select(t => new TransactionDto
+                {
+                    Id = t.Id,
+                    Amount = t.Amount,
+                    Type = t.Type, // TransactionType enum
+                    CreatedAt = t.CreatedAt,
+                    FromAccountId = t.FromAccountId,
+                    ToAccountId = t.ToAccountId,
+                    Description = t.Description
+                })
+                .ToListAsync();
+
+            return new BaseResponse<List<TransactionDto>>(transactions, "Transactions fetched successfully", HttpStatusCode.OK);
+        }
+
+       
     }
 
 }

@@ -1,4 +1,5 @@
 ﻿using AzPay.Application.DTOs.BankAccountDTOs;
+using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
 using System;
@@ -19,5 +20,8 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<string>> WithdrawAsync(string userId, BankAccountWithdrawDto dto);
         Task<BaseResponse<string>> OrderCardAsync(BankAccountOrderCardDto dto, string userId);
         Task<BaseResponse<string>> ApproveCardAsync(BankAccountApproveCardDto dto);
+        Task<BaseResponse<string>> FreezeBankAccountAsync(Guid accountId);
+        Task<BaseResponse<string>> UnfreezeBankAccountAsync(Guid accountId);
+        Task<BaseResponse<List<TransactionDto>>> ViewOwnTransactionAsync(string userId);
     }
 }
