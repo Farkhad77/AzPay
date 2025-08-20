@@ -13,13 +13,13 @@ namespace AzPay.Application.Shared
             public const string Create = "Card.Create";         
             public const string Block = "Card.Block";
             public const string Delete = "Card.Delete";
-            public const string GetAll = "Card.GetAll";
-            public const string GetById = "Card.GetById";
-            public const string GetCardByAccountId = "Card.GetCardByAccountId";
-            public const string GetCardByUserId = "Card.GetCardByUserId";
+            public const string GetAll = "Card.GetAll";//ok
+            public const string GetById = "Card.GetById";//ok
+            public const string GetCardByAccountId = "Card.GetCardByAccountId";//ok
+            public const string GetCardByUserId = "Card.GetCardByUserId";//ok
             public const string GetCardByCardNumber = "Card.GetCardByCardNumber";
             public const string Update = "Card.Update";
-
+            public const string GetMyCards = "Card.GetMyCards";//ok
 
             public static List<string> All = new()
            {
@@ -31,7 +31,8 @@ namespace AzPay.Application.Shared
               GetCardByAccountId,
               GetCardByUserId,
               GetCardByCardNumber,
-              Update
+              Update,
+              GetMyCards
 
            };
         }
@@ -44,7 +45,7 @@ namespace AzPay.Application.Shared
             public const string Delete = "BankAccount.Delete";//ok
             public const string OrderCard = "BankAccount.OrderCard";//ok
             public const string Withdraw = "BankAccount.Withdraw";//ok
-            public const string ViewOwnTransactions = "BankAccount.ViewOwnTransactions";
+            public const string ViewOwnTransactions = "BankAccount.ViewOwnTransactions";//ok
             public const string GetAll = "BankAccount.GetAll";//ok
             public const string GetById = "BankAccount.GetById";//ok
             public const string GetAllByUserId = "BankAccount.GetAllByUserId";//ok
