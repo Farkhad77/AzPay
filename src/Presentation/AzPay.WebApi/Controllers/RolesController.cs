@@ -58,6 +58,13 @@ namespace AzPay.WebApi.Controllers
             var roles = _roleManager.Roles.Select(r => new { r.Id, r.Name }).ToList();
             return Ok(roles);
         }
+        [HttpPut("add-permissions")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AddPermissions([FromBody] RoleUpdateDto dto)
+        {
+            var response = await _roleService.RoleUpdateAsync(dto);
+            return StatusCode((int)response.StatusCode, response);
+        }
 
     }
 }

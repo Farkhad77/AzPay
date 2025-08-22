@@ -13,6 +13,7 @@ namespace AzPay.Domain.Entities
         public DateTime ExpiryDate { get; set; }  // MM/YY format
         public string CVV { get; set; } = null!;
         public CardStatus Status { get; set; } = CardStatus.Pending; // default olaraq Pending
+        public string PinCode { get; set; }  = null!; // 4 rəqəmli PIN kodu
 
         public bool IsBlocked { get; set; } = false;
         public DateTime IssuedAt { get; set; } = DateTime.UtcNow;

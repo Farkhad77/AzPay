@@ -117,6 +117,24 @@ namespace AzPay.Persistence.Services
 
             return permissions.Distinct().ToList();
         }
+        public async Task<BaseResponse<string>> RoleUpdateAsync(RoleUpdateDto dto)
+        {
+            var role = await _roleManager.FindByIdAsync(dto.RoleId);
+            if (role == null)
+                return new BaseResponse<string>("Role not found", HttpStatusCode.NotFound);
+
+            var existingClaims = await _roleManager.GetClaimsAsync(role);
+
+            foreach (var permission in dto.Permissions)
+            {
+                if (!existingClaims.Any(c => c.Type == "Permission" && c.Value == permission))
+                {
+                    await _roleManager.AddClaimAsync(role, new System.Security.Claims.Claim("Permission", permission));
+                }
+            }
+
+            return new BaseResponse<string>("Permissions added successfully", HttpStatusCode.OK);
+        }
     }
 }
 

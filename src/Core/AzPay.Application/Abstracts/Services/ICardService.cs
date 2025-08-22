@@ -15,5 +15,11 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<List<CardDto>>> GetByBankAccountIdAsync(Guid bankAccountId);
         Task<BaseResponse<List<CardDto>>> GetByUserIdAsync(string userId);
         Task<BaseResponse<List<CardDto>>> GetMyCardsAsync(string userId);
+        Task<BaseResponse<CardDto>> GetByCardNumberAsync(string cardNumber);
+        Task<BaseResponse<string>> DeleteAsync(Guid id);
+        Task<BaseResponse<string>> BlockAsync(Guid cardId);
+        Task<BaseResponse<string>> BlockMyCardAsync(Guid cardId, string userId);
+        Task<BaseResponse<string>> UpdatePinCodeAsync(Guid cardId, string userId, string newPinCode);
     }
+
 }

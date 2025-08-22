@@ -13,5 +13,6 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<string?>> CreateRole(RoleCreateDto dto);
         Task<BaseResponse<string?>> DeleteRole(RoleDeleteDto dto);
         List<string> GetPermissionsByRoles(List<string> roles);
+        Task<BaseResponse<string>> RoleUpdateAsync(RoleUpdateDto dto);
     }
 }

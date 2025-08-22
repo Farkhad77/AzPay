@@ -8,8 +8,9 @@ namespace AzPay.Domain.Enums
 {
     public enum CardStatus
     {
-        Pending,   // Sifariş edilib, təsdiq gözləyir
-        Approved,  // Admin/mod təsdiqləyib → istifadəçi işlədə bilər
-        Rejected   // Admin/mod imtina edib
+        Pending,  
+        Approved,  
+        Rejected,
+        Blocked
     }
 }
