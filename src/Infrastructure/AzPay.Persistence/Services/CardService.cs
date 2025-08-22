@@ -1,6 +1,7 @@
 ﻿using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.CardDTOs;
 using AzPay.Application.Shared;
+using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -119,6 +120,81 @@ namespace AzPay.Persistence.Services
                 return new BaseResponse<List<CardDto>>("You have no cards", HttpStatusCode.NotFound);
 
             return new BaseResponse<List<CardDto>>("User Cards: ", cards, HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<CardDto>> GetByCardNumberAsync(string cardNumber)
+        {
+            var card = await _context.Cards
+                .AsNoTracking()
+                .Where(c => c.CardNumber == cardNumber)
+                .Select(c => new CardDto
+                {
+                    Id = c.Id,
+                    CardNumber = c.CardNumber,
+                    Status = c.Status,
+                    BankAccountId = c.BankAccountId,
+                    CreatedAt = (DateTime)c.CreatedAt,
+                    UserId = c.UserId
+                })
+                .FirstOrDefaultAsync();
+
+            if (card == null)
+                return new BaseResponse<CardDto>("Card not found", HttpStatusCode.NotFound);
+
+            return new BaseResponse<CardDto>("Card Info:" ,card, HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> DeleteAsync(Guid id)
+        {
+            var card = await _context.Cards.FirstOrDefaultAsync(c => c.Id == id);
+            if (card == null)
+                return new BaseResponse<string>("Card not found", HttpStatusCode.NotFound);
+
+            _context.Cards.Remove(card);
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>("Card deleted successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> BlockAsync(Guid cardId)
+        {
+            var card = await _context.Cards.FirstOrDefaultAsync(c => c.Id == cardId);
+            if (card == null)
+                return new BaseResponse<string>("Card not found", HttpStatusCode.NotFound);
+
+            if (card.Status == CardStatus.Blocked)
+                return new BaseResponse<string>("Card is already blocked", HttpStatusCode.BadRequest);
+
+            card.Status = CardStatus.Blocked;
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>("Card blocked successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> BlockMyCardAsync(Guid cardId, string userId)
+        {
+            var card = await _context.Cards.FirstOrDefaultAsync(c => c.Id == cardId && c.UserId == userId);
+            if (card == null)
+                return new BaseResponse<string>("Card not found or not yours", HttpStatusCode.Forbidden);
+
+            if (card.Status == CardStatus.Blocked)
+                return new BaseResponse<string>("Card is already blocked", HttpStatusCode.BadRequest);
+
+            card.Status = CardStatus.Blocked;
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>("Your card has been blocked successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> UpdatePinCodeAsync(Guid cardId, string userId, string newPinCode)
+        {
+            var card = await _context.Cards.FirstOrDefaultAsync(c => c.Id == cardId && c.UserId == userId);
+            if (card == null)
+                return new BaseResponse<string>("Card not found or not yours", HttpStatusCode.Forbidden);
+
+            // PIN code validation: exactly 4 digits
+            if (string.IsNullOrWhiteSpace(newPinCode) || !System.Text.RegularExpressions.Regex.IsMatch(newPinCode, @"^\d{4}$"))
+                return new BaseResponse<string>("Pin code must be exactly 4 digits", HttpStatusCode.BadRequest);
+
+            card.PinCode = newPinCode;
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string>("Pin code updated successfully", HttpStatusCode.OK);
         }
     }
 }

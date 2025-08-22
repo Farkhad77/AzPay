@@ -10,16 +10,17 @@ namespace AzPay.Application.Shared
     {
         public static class Card
         {
-            public const string Create = "Card.Create";         
-            public const string Block = "Card.Block";
-            public const string Delete = "Card.Delete";
+            public const string Create = "Card.Create";  //card order edende olur , menasi yoxdu       
+            public const string Block = "Card.Block";//ok
+            public const string Delete = "Card.Delete";//ok
             public const string GetAll = "Card.GetAll";//ok
             public const string GetById = "Card.GetById";//ok
             public const string GetCardByAccountId = "Card.GetCardByAccountId";//ok
             public const string GetCardByUserId = "Card.GetCardByUserId";//ok
-            public const string GetCardByCardNumber = "Card.GetCardByCardNumber";
-            public const string Update = "Card.Update";
+            public const string GetCardByCardNumber = "Card.GetCardByCardNumber";//ok
+            public const string Update = "Card.Update"; //ok , pincode deyismek ucundu ancaq
             public const string GetMyCards = "Card.GetMyCards";//ok
+            public const string BlockMyCard = "Card.BlockMyCard";//ok
 
             public static List<string> All = new()
            {
@@ -32,7 +33,8 @@ namespace AzPay.Application.Shared
               GetCardByUserId,
               GetCardByCardNumber,
               Update,
-              GetMyCards
+              GetMyCards,
+              BlockMyCard
 
            };
         }
@@ -64,11 +66,11 @@ namespace AzPay.Application.Shared
         }
         public static class Role
         {
-            public const string Create = "Role.Create";
-            public const string Update = "Role.Update";
-            public const string Delete = "Role.Delete";
-            public const string GetAllPermissions = "Role.GetAllPermissions";
-            public const string GetAllRoles = "Role.GetAllRoles";
+            public const string Create = "Role.Create";//ok
+            public const string Update = "Role.Update";//ok
+            public const string Delete = "Role.Delete";//ok
+            public const string GetAllPermissions = "Role.GetAllPermissions";//ok
+            public const string GetAllRoles = "Role.GetAllRoles";//ok
             public static List<string> All = new()
             {
                 Create,
@@ -80,10 +82,10 @@ namespace AzPay.Application.Shared
         }
         public static class User
         {
-            public const string Create = "User.Create";
+            public const string Create = "User.Create";//ok
             public const string ResetPassword = "User.ResetPassword";
-            public const string GetAll = "User.GetAll";
-            public const string GetById = "User.GetById";
+            public const string GetAll = "User.GetAll";//ok
+            public const string GetById = "User.GetById";//ok
             public static List<string> All = new()
             {
                 Create,

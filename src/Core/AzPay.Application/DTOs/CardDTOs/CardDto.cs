@@ -15,6 +15,7 @@ namespace AzPay.Application.DTOs.CardDTOs
         public Guid BankAccountId { get; set; }
         public DateTime CreatedAt { get; set; }
         public string UserId { get; set; }
+        public string PinCode { get; set; } = null!; // 4 rəqəmli PIN kodu
     }
 
 }

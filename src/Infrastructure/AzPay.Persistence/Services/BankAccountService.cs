@@ -5,6 +5,7 @@ using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
+using AzPay.Persistence.Migrations;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
+using CardStatus = AzPay.Domain.Enums.CardStatus;
 
 namespace AzPay.Persistence.Services
 {
@@ -161,7 +163,10 @@ namespace AzPay.Persistence.Services
                 BankAccountId = account.Id,
                 Status = CardStatus.Pending,
                 CreatedAt = DateTime.UtcNow,
-                UserId = userId
+                UserId = userId,
+                PinCode = dto.PinCode
+
+
             };
 
             _context.Cards.Add(card);

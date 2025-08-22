@@ -1,4 +1,5 @@
 ﻿using AzPay.Application.Abstracts.Services;
+using AzPay.Application.DTOs.CardDTOs;
 using AzPay.Application.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -57,6 +58,49 @@ namespace AzPay.WebApi.Controllers
                 return Unauthorized(new { message = "User ID not found in token" });
 
             var response = await _cardService.GetMyCardsAsync(userId);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpGet("by-number/{cardNumber}")]
+        [Authorize(Policy = Permissions.Card.GetCardByCardNumber)]
+        public async Task<IActionResult> GetByCardNumber(string cardNumber)
+        {
+            var response = await _cardService.GetByCardNumberAsync(cardNumber);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpDelete("{id:guid}")]
+        [Authorize(Policy = Permissions.Card.Delete)]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var response = await _cardService.DeleteAsync(id);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpPut("block/{cardId:guid}")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> Block(Guid cardId)
+        {
+            var response = await _cardService.BlockAsync(cardId);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpPut("block-my-card/{cardId:guid}")]
+        [Authorize]
+        public async Task<IActionResult> BlockMyCard(Guid cardId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized(new { message = "User ID not found in token" });
+
+            var response = await _cardService.BlockMyCardAsync(cardId, userId);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpPut("{cardId:guid}/update-pin")]
+        [Authorize]
+        public async Task<IActionResult> UpdatePin(Guid cardId, [FromBody] CardUpdateDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized(new { message = "User ID not found in token" });
+
+            var response = await _cardService.UpdatePinCodeAsync(cardId, userId, dto.NewPinCode);
             return StatusCode((int)response.StatusCode, response);
         }
     }
