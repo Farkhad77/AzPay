@@ -97,13 +97,17 @@ namespace AzPay.Application.Shared
         public static class Transaction
         {
             public const string Create = "Transaction.Create";       
-            public const string GetAll = "Transaction.GetAll";
-            public const string GetById = "Transaction.GetById";
-            public const string GetByCardId = "Transaction.GetByCardId";
-            public const string GetByAccountId = "Transaction.GetByAccountId";
-            public const string GetByUserId = "Transaction.GetByUserId";
-            
-            
+            public const string GetAll = "Transaction.GetAll";//ok
+            public const string GetById = "Transaction.GetById";//ok
+            public const string GetByCardId = "Transaction.GetByCardId";//ok
+            public const string GetByAccountId = "Transaction.GetByAccountId";//ok
+            public const string GetByUserId = "Transaction.GetByUserId";//ok
+            public const string GetMyTransactionsByCardId = "Transaction.GetMyTransactionsByCardId";//ok
+            public const string GetMyTransactionsByAccountId = "Transaction.GetMyTransactionsByAccountId";//ok
+            public const string TransferAccountToAccount = "Transaction.TransferAccountToAccount";//ok
+            public const string TransferCardToCard = "Transaction.TransferCardToCard";//ok
+
+
 
             public static List<string> All = new()
             {
@@ -113,8 +117,12 @@ namespace AzPay.Application.Shared
                 GetByCardId,
                 GetByAccountId,
                 GetByUserId,
-              
-              
+                GetMyTransactionsByCardId,
+                GetMyTransactionsByAccountId,
+                TransferAccountToAccount,
+                TransferCardToCard
+
+
             };
         }
 

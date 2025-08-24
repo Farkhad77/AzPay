@@ -241,7 +241,7 @@ namespace AzPay.Persistence.Services
 
             // əməliyyatları gətir
             var transactions = await _context.Transactions
-                .Where(t => accounts.Contains(t.FromAccountId) || (t.ToAccountId != null && accounts.Contains(t.ToAccountId.Value)))
+                .Where(t => accounts.Contains((Guid)t.FromAccountId) || (t.ToAccountId != null && accounts.Contains(t.ToAccountId.Value)))
                 .OrderByDescending(t => t.CreatedAt)
                 .Select(t => new TransactionDto
                 {
@@ -249,7 +249,7 @@ namespace AzPay.Persistence.Services
                     Amount = t.Amount,
                     Type = t.Type, // TransactionType enum
                     CreatedAt = t.CreatedAt,
-                    FromAccountId = t.FromAccountId,
+                    FromAccountId = (Guid)t.FromAccountId,
                     ToAccountId = t.ToAccountId,
                     Description = t.Description
                 })

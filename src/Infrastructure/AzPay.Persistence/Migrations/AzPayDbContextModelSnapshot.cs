@@ -62,6 +62,11 @@ namespace AzPay.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("Balance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<Guid>("BankAccountId")
                         .HasColumnType("uniqueidentifier");
 
@@ -126,16 +131,22 @@ namespace AzPay.Persistence.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
-                    b.Property<Guid>("FromAccountId")
+                    b.Property<Guid?>("FromAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("FromCardId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ToAccountId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ToCardId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("Type")
-                        .HasMaxLength(20)
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -145,7 +156,11 @@ namespace AzPay.Persistence.Migrations
 
                     b.HasIndex("FromAccountId");
 
+                    b.HasIndex("FromCardId");
+
                     b.HasIndex("ToAccountId");
+
+                    b.HasIndex("ToCardId");
 
                     b.ToTable("Transactions");
                 });
@@ -378,7 +393,7 @@ namespace AzPay.Persistence.Migrations
             modelBuilder.Entity("AzPay.Domain.Entities.Card", b =>
                 {
                     b.HasOne("AzPay.Domain.Entities.BankAccount", "BankAccount")
-                        .WithMany()
+                        .WithMany("Cards")
                         .HasForeignKey("BankAccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -399,17 +414,30 @@ namespace AzPay.Persistence.Migrations
                     b.HasOne("AzPay.Domain.Entities.BankAccount", "FromAccount")
                         .WithMany("SentTransactions")
                         .HasForeignKey("FromAccountId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AzPay.Domain.Entities.Card", "FromCard")
+                        .WithMany("SentTransactions")
+                        .HasForeignKey("FromCardId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("AzPay.Domain.Entities.BankAccount", "ToAccount")
                         .WithMany("ReceivedTransactions")
                         .HasForeignKey("ToAccountId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("AzPay.Domain.Entities.Card", "ToCard")
+                        .WithMany("ReceivedTransactions")
+                        .HasForeignKey("ToCardId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("FromAccount");
 
+                    b.Navigation("FromCard");
+
                     b.Navigation("ToAccount");
+
+                    b.Navigation("ToCard");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -464,6 +492,15 @@ namespace AzPay.Persistence.Migrations
                 });
 
             modelBuilder.Entity("AzPay.Domain.Entities.BankAccount", b =>
+                {
+                    b.Navigation("Cards");
+
+                    b.Navigation("ReceivedTransactions");
+
+                    b.Navigation("SentTransactions");
+                });
+
+            modelBuilder.Entity("AzPay.Domain.Entities.Card", b =>
                 {
                     b.Navigation("ReceivedTransactions");
 
