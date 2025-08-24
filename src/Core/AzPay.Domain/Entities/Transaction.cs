@@ -9,14 +9,24 @@ namespace AzPay.Domain.Entities
 {
     public class Transaction:BaseEntity
     {
+        public Guid Id { get; set; }
+
         public decimal Amount { get; set; }
-        public TransactionType Type { get; set; } 
+        public TransactionType Type { get; set; }
 
-        public Guid FromAccountId { get; set; }
-        public BankAccount FromAccount { get; set; } = null!;
+        // --- BankAccount tərəfi ---
+        public Guid? FromAccountId { get; set; }
+        public BankAccount? FromAccount { get; set; }
 
-        public Guid? ToAccountId { get; set; } // Optional for Deposit/Withdraw
+        public Guid? ToAccountId { get; set; }
         public BankAccount? ToAccount { get; set; }
+
+        // --- Card tərəfi ---
+        public Guid? FromCardId { get; set; }
+        public Card? FromCard { get; set; }
+
+        public Guid? ToCardId { get; set; }
+        public Card? ToCard { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public string? Description { get; set; }

@@ -11,10 +11,16 @@ namespace AzPay.Application.DTOs.TransactionDTOs
     {
         public Guid Id { get; set; }
         public decimal Amount { get; set; }
-        public TransactionType Type { get; set; } // "Deposit", "Withdrawal", "Transfer" vs
-        public DateTime CreatedAt { get; set; }
-        public Guid FromAccountId { get; set; }
+        public TransactionType Type { get; set; }
+
+        public Guid? FromAccountId { get; set; }
         public Guid? ToAccountId { get; set; }
+
+        public Guid? FromCardId { get; set; }
+        public Guid? ToCardId { get; set; }
+
+        public DateTime CreatedAt { get; set; }
         public string? Description { get; set; }
     }
+
 }

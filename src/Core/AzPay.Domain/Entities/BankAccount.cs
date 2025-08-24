@@ -21,5 +21,6 @@ namespace AzPay.Domain.Entities
         // Relations
         public ICollection<Transaction> SentTransactions { get; set; } = new List<Transaction>();
         public ICollection<Transaction> ReceivedTransactions { get; set; } = new List<Transaction>();
+        public ICollection<Card> Cards { get; set; } = new List<Card>();
     }
 }

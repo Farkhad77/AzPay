@@ -17,9 +17,8 @@ namespace AzPay.Persistence.Configurations
             builder.HasKey(x => x.Id);
 
             builder.Property(x => x.CardNumber)
-                .IsRequired() 
-                .HasMaxLength(16)
-                ;
+                .IsRequired()
+                .HasMaxLength(16);
 
             builder.HasIndex(x => x.CardNumber)
                 .IsUnique();
@@ -28,14 +27,32 @@ namespace AzPay.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(4);
 
+            builder.Property(x => x.Balance)
+                .HasColumnType("decimal(18,2)")
+                .HasDefaultValue(0);
+
+            builder.Property(x => x.Status)
+                .IsRequired();
+
             builder.HasOne(x => x.BankAccount)
-                .WithMany()
+                .WithMany(a => a.Cards) // ✅ BankAccount entity-də ICollection<Card> Cards olmalıdır
                 .HasForeignKey(x => x.BankAccountId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(x => x.User)
                 .WithMany(u => u.Cards)
                 .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // ---- Transaction əlaqələri ----
+            builder.HasMany(x => x.SentTransactions)
+                .WithOne(t => t.FromCard)
+                .HasForeignKey(t => t.FromCardId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasMany(x => x.ReceivedTransactions)
+                .WithOne(t => t.ToCard)
+                .HasForeignKey(t => t.ToCardId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }
