@@ -106,12 +106,15 @@ namespace AzPay.Application.Shared
             public const string GetMyTransactionsByAccountId = "Transaction.GetMyTransactionsByAccountId";//ok
             public const string TransferAccountToAccount = "Transaction.TransferAccountToAccount";//ok
             public const string TransferCardToCard = "Transaction.TransferCardToCard";//ok
+            public const string CardWithdraw = "Transaction.CardWithdraw";//ok
+            public const string DepositToBankAccount = "Transaction.DepositToBankAccount";//ok
+            public const string DepositToCard = "Transaction.DepositToCard";//ok
 
 
 
             public static List<string> All = new()
             {
-                Create,              
+                Create,
                 GetAll,
                 GetById,
                 GetByCardId,
@@ -120,10 +123,14 @@ namespace AzPay.Application.Shared
                 GetMyTransactionsByCardId,
                 GetMyTransactionsByAccountId,
                 TransferAccountToAccount,
-                TransferCardToCard
+                TransferCardToCard,
+                CardWithdraw,
+                DepositToBankAccount,
+                DepositToCard
 
 
             };
+
         }
 
 
