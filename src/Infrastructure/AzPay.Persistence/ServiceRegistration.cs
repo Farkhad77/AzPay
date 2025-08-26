@@ -24,6 +24,8 @@ namespace AzPay.Persistence
             services.AddScoped<IBankAccountService, BankAccountService>();
             services.AddScoped<ICardService, CardService>();
             services.AddScoped<ITransactionService, TransactionService>();
+            services.AddScoped<IEmailService, EmailService>();
+            services.AddScoped<IOtpService, OtpService>();
             #endregion
         }
 

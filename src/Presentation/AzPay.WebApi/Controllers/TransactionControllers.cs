@@ -4,6 +4,10 @@ using AzPay.Application.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Reflection.Metadata;
 using System.Security.Claims;
 
 namespace AzPay.WebApi.Controllers
@@ -13,10 +17,12 @@ namespace AzPay.WebApi.Controllers
     public class TransactionsController : ControllerBase
     {
         private readonly ITransactionService _transactionService;
+        private readonly IOtpService _otpService;
 
-        public TransactionsController(ITransactionService transactionService)
+        public TransactionsController(ITransactionService transactionService,IOtpService otpService)
         {
             _transactionService = transactionService;
+            _otpService = otpService;
         }
 
         [HttpGet]
@@ -90,15 +96,33 @@ namespace AzPay.WebApi.Controllers
         }
 
         // --- Carddan Carda Transfer ---
-        [HttpPost("transfer/card")]
+        [HttpPost("card-to-card/request")]
         [Authorize]
-        public async Task<IActionResult> TransferCardToCard([FromBody] TransactionCardTransferDto dto)
+        public async Task<IActionResult> RequestTransfer([FromBody] TransactionCardTransferDto dto)
         {
+          
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-                return Unauthorized();
+            var email = User.FindFirst(JwtRegisteredClaimNames.Email)?.Value;
 
-            var response = await _transactionService.TransferCardToCardAsync(dto, userId);
+            if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(email))
+                return Unauthorized("User not authenticated or email not found in token");
+
+            var response = await _transactionService.RequestCardToCardTransferAsync(
+                userId,
+                dto.FromCardNumber,
+                dto.ToCardNumber,
+                dto.Amount,
+                email // token-dən gələn email
+            );
+
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+
+        [HttpPost("card-to-card/confirm")]
+        public async Task<IActionResult> ConfirmTransfer([FromQuery] string email, [FromQuery] string otp)
+        {
+            var response = await _transactionService.ConfirmCardToCardTransferAsync(email, otp);
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpPost("withdraw")]

@@ -18,9 +18,10 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<List<TransactionDto>>> GetMyTransactionsByAccountIdAsync(Guid accountId, string userId);
         Task<BaseResponse<List<TransactionDto>>> GetTransactionsByUserIdAsync(string userId);
         Task<BaseResponse<TransactionDto>> TransferAccountToAccountAsync(TransactionBankAccountTransferDto dto, string userId);
-        Task<BaseResponse<TransactionDto>> TransferCardToCardAsync(TransactionCardTransferDto dto, string userId);
         Task<BaseResponse<TransactionDto>> CardWithdrawAsync(TransactionCardWithdrawDto dto, string userId);
         Task<BaseResponse<TransactionDto>> DepositToBankAccountAsync(TransactionDepositBankAccountDto dto, string userId);
         Task<BaseResponse<TransactionDto>> DepositToCardAsync(TransactionDepositCardDto dto, string userId);
+        Task<BaseResponse<string>> RequestCardToCardTransferAsync(string userId, string fromCardNumber, string toCardNumber, decimal amount, string email);
+        Task<BaseResponse<string>> ConfirmCardToCardTransferAsync(string email, string otp);
     }
 }

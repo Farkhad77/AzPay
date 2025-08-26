@@ -1,4 +1,5 @@
 ﻿using AzPay.Domain.Enums;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +17,7 @@ namespace AzPay.Application.DTOs.CardDTOs
         public DateTime CreatedAt { get; set; }
         public string UserId { get; set; }
         public string PinCode { get; set; } = null!; // 4 rəqəmli PIN kodu
+        public decimal Balance { get; set; }
     }
 
 }

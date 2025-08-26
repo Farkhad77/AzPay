@@ -5,6 +5,7 @@ using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,10 +18,15 @@ namespace AzPay.Persistence.Services
     public class TransactionService : ITransactionService
     {
         private readonly AzPayDbContext _context;
+       
+        private readonly IOtpService _otpService;
+        private readonly IDatabase _redis;
 
-        public TransactionService(AzPayDbContext context)
+        public TransactionService(AzPayDbContext context, IOtpService otpService, IConnectionMultiplexer redis)
         {
             _context = context;
+            _otpService = otpService;
+            _redis = redis.GetDatabase();
         }
 
         public async Task<BaseResponse<List<TransactionDto>>> GetAllAsync()
@@ -283,63 +289,94 @@ namespace AzPay.Persistence.Services
         }
 
         // --- Carddan Carda Transfer ---
-        public async Task<BaseResponse<TransactionDto>> TransferCardToCardAsync(TransactionCardTransferDto dto, string userId)
+        public async Task<BaseResponse<string>> RequestCardToCardTransferAsync(string userId, string fromCardNumber, string toCardNumber, decimal amount, string email)
         {
-            // From card login user-a aid olmalıdır
+            // user öz kartını yoxlasın
             var fromCard = await _context.Cards
                 .Include(c => c.BankAccount)
-                .FirstOrDefaultAsync(c => c.Id == dto.FromCardId && c.UserId == userId);
+                .FirstOrDefaultAsync(c => c.CardNumber == fromCardNumber && c.BankAccount.UserId == userId);
 
             if (fromCard == null)
-                return new BaseResponse<TransactionDto>("FromCard not found or not owned by user", HttpStatusCode.Forbidden);
+                return new BaseResponse<string>("FromCard not found or not owned by user", HttpStatusCode.Forbidden);
 
-            // To card mövcud olmalıdır
+            if (amount <= 0 || amount > fromCard.BankAccount.Balance)
+                return new BaseResponse<string>("Invalid amount", HttpStatusCode.BadRequest);
+
             var toCard = await _context.Cards
                 .Include(c => c.BankAccount)
-                .FirstOrDefaultAsync(c => c.Id == dto.ToCardId);
+                .FirstOrDefaultAsync(c => c.CardNumber == toCardNumber);
 
             if (toCard == null)
-                return new BaseResponse<TransactionDto>("ToCard not found", HttpStatusCode.NotFound);
+                return new BaseResponse<string>("ToCard not found", HttpStatusCode.NotFound);
 
-            // Balans yoxlaması
-            if (fromCard.BankAccount.Balance < dto.Amount)
-                return new BaseResponse<TransactionDto>("Insufficient funds", HttpStatusCode.BadRequest);
-
-            // Balansları yenilə
-            fromCard.BankAccount.Balance -= dto.Amount;
-            toCard.BankAccount.Balance += dto.Amount;
-
-            // Transaction yarat
-            var transaction = new Domain.Entities.Transaction
+            // 🔹 əməliyyat JSON kimi Redis-ə yazılır (30s)
+            var transferData = new
             {
-                Amount = dto.Amount,
+                FromCardNumber = fromCardNumber,
+                ToCardNumber = toCardNumber,
+                Amount = amount,
+                UserId = userId
+            };
+
+            string transferJson = System.Text.Json.JsonSerializer.Serialize(transferData);
+            await _redis.StringSetAsync($"transfer:{email}", transferJson, TimeSpan.FromSeconds(30));
+
+            // 🔹 OTP göndər
+            await _otpService.GenerateOtpAsync(email);
+
+            return new BaseResponse<string>("OTP sent to email, confirm within 30 seconds", HttpStatusCode.OK);
+        }
+
+        // 🔹 Step 2: OTP təsdiqi → Əməliyyatı icra et
+        public async Task<BaseResponse<string>> ConfirmCardToCardTransferAsync(string email, string otp)
+        {
+            // OTP check
+            var isValidOtp = await _otpService.VerifyOtpAsync(email, otp);
+            if (!isValidOtp)
+                return new BaseResponse<string>("Invalid or expired OTP", HttpStatusCode.BadRequest);
+
+            // əməliyyatı Redis-dən götür
+            var transferJson = await _redis.StringGetAsync($"transfer:{email}");
+            if (transferJson.IsNullOrEmpty)
+                return new BaseResponse<string>("No pending transfer found", HttpStatusCode.NotFound);
+
+            var transferData = System.Text.Json.JsonSerializer.Deserialize<dynamic>(transferJson!);
+
+            string fromCardNumber = transferData?.GetProperty("FromCardNumber").GetString();
+            string toCardNumber = transferData?.GetProperty("ToCardNumber").GetString();
+            decimal amount = transferData?.GetProperty("Amount").GetDecimal();
+
+            var fromCard = await _context.Cards.Include(c => c.BankAccount)
+                .FirstOrDefaultAsync(c => c.CardNumber == fromCardNumber);
+            var toCard = await _context.Cards.Include(c => c.BankAccount)
+                .FirstOrDefaultAsync(c => c.CardNumber == toCardNumber);
+
+            if (fromCard == null || toCard == null)
+                return new BaseResponse<string>("Cards not found", HttpStatusCode.NotFound);
+
+            // balans dəyiş
+            fromCard.BankAccount.Balance -= amount;
+            toCard.BankAccount.Balance += amount;
+
+            // transaction yaz
+            var transaction = new Transaction
+            {
+                Id = Guid.NewGuid(),
+                Amount = amount,
                 Type = TransactionType.Transfer,
-                FromCardId = fromCard.Id,
-                ToCardId = toCard.Id,
                 FromAccountId = fromCard.BankAccountId,
                 ToAccountId = toCard.BankAccountId,
-                Description = dto.Description,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                Description = "Card-to-card transfer with OTP"
             };
 
-            _context.Transactions.Add(transaction);
+            await _context.Transactions.AddAsync(transaction);
             await _context.SaveChangesAsync();
 
-            // DTO ilə cavab qaytar
-            var transactionDto = new TransactionDto
-            {
-                Id = transaction.Id,
-                Amount = transaction.Amount,
-                Type = transaction.Type,
-                FromAccountId = transaction.FromAccountId,
-                ToAccountId = transaction.ToAccountId,
-                FromCardId = transaction.FromCardId,
-                ToCardId = transaction.ToCardId,
-                CreatedAt = transaction.CreatedAt,
-                Description = transaction.Description
-            };
+            // Redis-dən sil
+            await _redis.KeyDeleteAsync($"transfer:{email}");
 
-            return new BaseResponse<TransactionDto>("Transaction to card :",transactionDto, HttpStatusCode.Created);
+            return new BaseResponse<string>("Transfer successful", HttpStatusCode.OK);
         }
         public async Task<BaseResponse<TransactionDto>> CardWithdrawAsync(TransactionCardWithdrawDto dto, string userId)
         {

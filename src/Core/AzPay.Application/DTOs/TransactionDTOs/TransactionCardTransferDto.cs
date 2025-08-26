@@ -8,9 +8,10 @@ namespace AzPay.Application.DTOs.TransactionDTOs
 {
     public record class TransactionCardTransferDto
     {
-        public Guid FromCardId { get; set; }
-        public Guid ToCardId { get; set; }
+      
         public decimal Amount { get; set; }
         public string? Description { get; set; }
+        public string FromCardNumber { get; set; }
+        public string ToCardNumber { get; set; }
     }
 }
