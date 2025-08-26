@@ -101,5 +101,39 @@ namespace AzPay.WebApi.Controllers
             var response = await _transactionService.TransferCardToCardAsync(dto, userId);
             return StatusCode((int)response.StatusCode, response);
         }
+        [HttpPost("withdraw")]
+        [Authorize]
+        public async Task<IActionResult> Withdraw([FromBody] TransactionCardWithdrawDto dto)
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var response = await _transactionService.CardWithdrawAsync(dto, userId);
+
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpPost("deposit/bankaccount")]
+        [Authorize]
+        public async Task<IActionResult> DepositToBankAccount([FromBody] TransactionDepositBankAccountDto dto)
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var response = await _transactionService.DepositToBankAccountAsync(dto, userId);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpPost("deposit/card")]
+        [Authorize]
+        public async Task<IActionResult> DepositToCard([FromBody] TransactionDepositCardDto dto)
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var response = await _transactionService.DepositToCardAsync(dto, userId);
+            return StatusCode((int)response.StatusCode, response);
+        }
     }
 }

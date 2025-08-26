@@ -341,6 +341,139 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<TransactionDto>("Transaction to card :",transactionDto, HttpStatusCode.Created);
         }
+        public async Task<BaseResponse<TransactionDto>> CardWithdrawAsync(TransactionCardWithdrawDto dto, string userId)
+        {
+            // kartı userə məxsus olub olmadığını yoxla
+            var card = await _context.Cards
+                .Include(c => c.BankAccount)
+                .FirstOrDefaultAsync(c => c.CardNumber == dto.CardNumber && c.BankAccount.UserId == userId);
+
+            if (card == null)
+                return new BaseResponse<TransactionDto>("Card not found or not owned by user", HttpStatusCode.Forbidden);
+
+            var account = card.BankAccount;
+
+            if (dto.Amount <= 0)
+                return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
+
+            if (account.Balance < dto.Amount)
+                return new BaseResponse<TransactionDto>("Insufficient balance", HttpStatusCode.BadRequest);
+
+            // Balansı azaldırıq
+            account.Balance -= dto.Amount;
+
+            // Transaction yaradırıq
+            var transaction = new Transaction
+            {
+                Id = Guid.NewGuid(),
+                Amount = dto.Amount,
+                Type = TransactionType.Withdraw,
+                CreatedAt = DateTime.UtcNow,
+                FromAccountId = account.Id,
+                Description = $"Withdraw from card {card.CardNumber}"
+            };
+
+            await _context.Transactions.AddAsync(transaction);
+            await _context.SaveChangesAsync();
+
+            // Manual DTO
+            var result = new TransactionDto
+            {
+                Id = transaction.Id,
+                Amount = transaction.Amount,
+                Type = transaction.Type,
+                CreatedAt = transaction.CreatedAt,
+                FromAccountId = transaction.FromAccountId,
+                ToAccountId = transaction.ToAccountId,
+                Description = transaction.Description
+            };
+
+            return new BaseResponse<TransactionDto>("Withdraw:",result, HttpStatusCode.Created);
+        }
+        public async Task<BaseResponse<TransactionDto>> DepositToBankAccountAsync(TransactionDepositBankAccountDto dto, string userId)
+        {
+            var account = await _context.BankAccounts
+                .FirstOrDefaultAsync(a => a.Id == dto.BankAccountId && a.UserId == userId);
+
+            if (account == null)
+                return new BaseResponse<TransactionDto>("Bank account not found or not owned by user", HttpStatusCode.Forbidden);
+
+            if (dto.Amount <= 0)
+                return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
+
+            account.Balance += dto.Amount;
+
+            var transaction = new Transaction
+            {
+                Id = Guid.NewGuid(),
+                Amount = dto.Amount,
+                Type = TransactionType.Deposit,
+                CreatedAt = DateTime.UtcNow,
+                ToAccountId = account.Id,
+                Description = $"Deposit to bank account {account.IBAN}"
+            };
+
+            await _context.Transactions.AddAsync(transaction);
+            await _context.SaveChangesAsync();
+
+            var result = new TransactionDto
+            {
+                Id = transaction.Id,
+                Amount = transaction.Amount,
+                Type = transaction.Type,
+                CreatedAt = transaction.CreatedAt,
+                FromAccountId = transaction.FromAccountId,
+                ToAccountId = transaction.ToAccountId,
+                Description = transaction.Description
+            };
+
+            return new BaseResponse<TransactionDto>("Deposit: ",result, HttpStatusCode.Created);
+        }
+
+        // Card Deposit
+        public async Task<BaseResponse<TransactionDto>> DepositToCardAsync(TransactionDepositCardDto dto, string userId)
+        {
+            var card = await _context.Cards
+                .Include(c => c.BankAccount)
+                .FirstOrDefaultAsync(c => c.CardNumber == dto.CardNumber && c.BankAccount.UserId == userId);
+
+            if (card == null)
+                return new BaseResponse<TransactionDto>("Card not found or not owned by user", HttpStatusCode.Forbidden);
+
+            var account = card.BankAccount;
+
+            if (dto.Amount <= 0)
+                return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
+
+            account.Balance += dto.Amount;
+
+            var transaction = new Transaction
+            {
+                Id = Guid.NewGuid(),
+                Amount = dto.Amount,
+                Type = TransactionType.Deposit,
+                CreatedAt = DateTime.UtcNow,
+                ToAccountId = account.Id,
+                Description = $"Deposit via card {card.CardNumber}"
+            };
+
+            await _context.Transactions.AddAsync(transaction);
+            await _context.SaveChangesAsync();
+
+            var result = new TransactionDto
+            {
+                Id = transaction.Id,
+                Amount = transaction.Amount,
+                Type = transaction.Type,
+                CreatedAt = transaction.CreatedAt,
+                FromAccountId = transaction.FromAccountId,
+                ToAccountId = transaction.ToAccountId,
+                Description = transaction.Description
+            };
+
+            return new BaseResponse<TransactionDto>("Deposit: ",result, HttpStatusCode.Created);
+        }
+
 
     }
 }
