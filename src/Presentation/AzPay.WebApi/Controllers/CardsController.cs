@@ -40,7 +40,7 @@ namespace AzPay.WebApi.Controllers
             var response = await _cardService.GetByBankAccountIdAsync(bankAccountId);
             return StatusCode((int)response.StatusCode, response);
         }
-        [HttpGet("by-user/{userId:string}")]
+        [HttpGet("by-user")]
         [Authorize(Policy = Permissions.Card.GetCardByUserId)]
         public async Task<IActionResult> GetByUserId(string userId)
         {

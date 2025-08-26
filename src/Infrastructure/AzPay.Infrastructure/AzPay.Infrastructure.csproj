@@ -16,6 +16,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\Core\AzPay.Application\AzPay.Application.csproj" />
+    <ProjectReference Include="..\AzPay.Persistence\AzPay.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Services\" />
   </ItemGroup>
 

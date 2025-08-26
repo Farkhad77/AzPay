@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
-using AzPay.Persistence; 
+using AzPay.Persistence;
+using StackExchange.Redis;
 
 
 
@@ -64,6 +65,8 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
     .AddDefaultTokenProviders();
 builder.Services.Configure<JWTSettings>(builder.Configuration.GetSection("JwtSettings"));
 var jwtSettings = builder.Configuration.GetSection("JwtSettings").Get<JWTSettings>();
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
 builder.Services.AddAuthorization(options =>
 {
     foreach (var permission in PermissionHelper.GetAllPermissionsList())
@@ -95,6 +98,9 @@ builder.Services.AddAuthentication(options =>
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtSettings.SecretKey))
         };
     });
+
+var redis = ConnectionMultiplexer.Connect("localhost:6379"); // Redis URL
+builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.RegisterService();
 
 var app = builder.Build();

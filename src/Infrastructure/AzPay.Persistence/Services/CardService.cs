@@ -32,7 +32,8 @@ namespace AzPay.Persistence.Services
                     Status = c.Status,
                     BankAccountId = c.BankAccountId,
                     CreatedAt = (DateTime)c.CreatedAt,
-                    UserId = c.UserId
+                    UserId = c.UserId,
+                    Balance=c.Balance
                 })
                 .ToListAsync();
 
@@ -52,7 +53,8 @@ namespace AzPay.Persistence.Services
                     Status = c.Status,
                     BankAccountId = c.BankAccountId,
                     CreatedAt = (DateTime)c.CreatedAt,
-                    UserId = c.UserId
+                    UserId = c.UserId,
+                    Balance = c.Balance
                 })
                 .FirstOrDefaultAsync();
 
@@ -72,7 +74,8 @@ namespace AzPay.Persistence.Services
                     Status = c.Status,
                     BankAccountId = c.BankAccountId,
                     CreatedAt = (DateTime)c.CreatedAt,
-                    UserId = c.UserId
+                    UserId = c.UserId,
+                    Balance = c.Balance
                 })
                 .ToListAsync();
 
@@ -92,7 +95,8 @@ namespace AzPay.Persistence.Services
                     CardNumber = c.CardNumber,
                     Status = c.Status,
                     BankAccountId = c.BankAccountId,
-                    CreatedAt = (DateTime)c.CreatedAt
+                    CreatedAt = (DateTime)c.CreatedAt,
+                    Balance = c.Balance
                 })
                 .ToListAsync();
 
@@ -112,7 +116,8 @@ namespace AzPay.Persistence.Services
                     CardNumber = c.CardNumber,
                     Status = c.Status,
                     BankAccountId = c.BankAccountId,
-                    CreatedAt = (DateTime)c.CreatedAt
+                    CreatedAt = (DateTime)c.CreatedAt,
+                    Balance = c.Balance
                 })
                 .ToListAsync();
 
@@ -133,7 +138,8 @@ namespace AzPay.Persistence.Services
                     Status = c.Status,
                     BankAccountId = c.BankAccountId,
                     CreatedAt = (DateTime)c.CreatedAt,
-                    UserId = c.UserId
+                    UserId = c.UserId,
+                    Balance = c.Balance
                 })
                 .FirstOrDefaultAsync();
 
