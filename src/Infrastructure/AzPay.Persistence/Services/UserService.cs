@@ -119,6 +119,8 @@ namespace AzPay.Persistence.Services
             var claims = new List<Claim>
     {
         new Claim(ClaimTypes.Email, user.Email!),
+        //new Claim("email", user.Email!), // <-- sadə email
+    
         new Claim(ClaimTypes.NameIdentifier, user.Id),
         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
     };
