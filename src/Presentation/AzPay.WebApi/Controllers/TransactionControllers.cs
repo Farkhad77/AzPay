@@ -96,35 +96,30 @@ namespace AzPay.WebApi.Controllers
         }
 
         // --- Carddan Carda Transfer ---
-        [HttpPost("card-to-card/request")]
-        [Authorize]
-        public async Task<IActionResult> RequestTransfer([FromBody] TransactionCardTransferDto dto)
+        [HttpPost("request-transfer")]
+        public async Task<IActionResult> RequestTransfer(TransactionCardTransferDto dto)
         {
-          
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            var email = User.FindFirst(JwtRegisteredClaimNames.Email)?.Value;
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized("User not found in token.");
 
-            if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(email))
-                return Unauthorized("User not authenticated or email not found in token");
+            var result = await _transactionService.RequestCardToCardTransferAsync(
+                userId, dto.FromCardNumber, dto.ToCardNumber, dto.Amount);
 
-            var response = await _transactionService.RequestCardToCardTransferAsync(
-                userId,
-                dto.FromCardNumber,
-                dto.ToCardNumber,
-                dto.Amount,
-                email // token-dən gələn email
-            );
-
-            return StatusCode((int)response.StatusCode, response);
+            return StatusCode((int)result.StatusCode, result);
         }
-
 
         [HttpPost("card-to-card/confirm")]
-        public async Task<IActionResult> ConfirmTransfer([FromQuery] string email, [FromQuery] string otp)
+        public async Task<IActionResult> ConfirmTransfer([FromQuery] string otp)
         {
-            var response = await _transactionService.ConfirmCardToCardTransferAsync(email, otp);
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized("User not found in token.");
+
+            var response = await _transactionService.ConfirmCardToCardTransferAsync(userId, otp);
             return StatusCode((int)response.StatusCode, response);
         }
+
         [HttpPost("withdraw")]
         [Authorize]
         public async Task<IActionResult> Withdraw([FromBody] TransactionCardWithdrawDto dto)

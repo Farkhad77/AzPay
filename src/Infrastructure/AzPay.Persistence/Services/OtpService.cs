@@ -1,9 +1,15 @@
 ﻿using AzPay.Application.Abstracts.Services;
+using AzPay.Domain.Entities;
+using AzPay.Persistence.Contexts;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -14,42 +20,50 @@ namespace AzPay.Persistence.Services
         private readonly IConnectionMultiplexer _redis;
         private readonly IEmailService _emailService;
         private readonly StackExchange.Redis.IDatabase _db;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly AzPayDbContext _context ;
+        private readonly UserManager<User> _userManager;
 
-        public OtpService(IConnectionMultiplexer redis, IEmailService emailService)
+
+        public OtpService(IConnectionMultiplexer redis, IEmailService emailService, IHttpContextAccessor httpContextAccessor,AzPayDbContext context, UserManager<User> userManager)
         {
             _redis = redis;
             _db = redis.GetDatabase();
             _emailService = emailService;
+            _httpContextAccessor = httpContextAccessor;
+            _context = context;
+            _userManager = userManager;
         }
 
-        public async Task<string> GenerateOtpAsync(string email)
+
+        public async Task GenerateOtpAsync(string userId, string email)
         {
-            // 🔹 6 rəqəmli OTP
+            if (string.IsNullOrEmpty(email))
+                throw new Exception("User email not found.");
+
             var otp = new Random().Next(100000, 999999).ToString();
 
-            // 🔹 Redis-ə yaz (30 saniyə expire)
-            await _db.StringSetAsync($"otp:{email}", otp, TimeSpan.FromSeconds(30));
+            // Redis-ə userId ilə yaz
+            await _db.StringSetAsync($"otp:{userId}", otp, TimeSpan.FromMinutes(5));
 
-            // 🔹 Email ilə göndər
-            await _emailService.SendEmailAsync(
-                email,
-                "Your OTP Code",
-                $"<h3>Your OTP is: <b>{otp}</b></h3>",
-                isHtml: true
-            );
-
-            return otp;
+            // Email göndər
+            await _emailService.SendEmailAsync(email, "Your OTP Code", $"Your OTP code is {otp}");
         }
 
-        public async Task<bool> VerifyOtpAsync(string email, string otp)
+
+
+        public async Task<bool> VerifyOtpAsync(string userId, string otp)
         {
-            var cachedOtp = await _db.StringGetAsync($"otp:{email}");
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null || string.IsNullOrEmpty(user.Email))
+                throw new Exception("User email not found.");
+
+            var cachedOtp = await _db.StringGetAsync($"otp:{userId}");
             if (cachedOtp.IsNullOrEmpty) return false;
 
             if (cachedOtp == otp)
             {
-                // OTP düzgün → silinsin
-                await _db.KeyDeleteAsync($"otp:{email}");
+                await _db.KeyDeleteAsync($"otp:{userId}");
                 return true;
             }
 

@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace AzPay.Persistence.Services
@@ -289,7 +290,8 @@ namespace AzPay.Persistence.Services
         }
 
         // --- Carddan Carda Transfer ---
-        public async Task<BaseResponse<string>> RequestCardToCardTransferAsync(string userId, string fromCardNumber, string toCardNumber, decimal amount, string email)
+        public async Task<BaseResponse<string>> RequestCardToCardTransferAsync(
+      string userId, string fromCardNumber, string toCardNumber, decimal amount)
         {
             // user öz kartını yoxlasın
             var fromCard = await _context.Cards
@@ -309,7 +311,14 @@ namespace AzPay.Persistence.Services
             if (toCard == null)
                 return new BaseResponse<string>("ToCard not found", HttpStatusCode.NotFound);
 
-            // 🔹 əməliyyat JSON kimi Redis-ə yazılır (30s)
+            // 🔹 user-in emailini DB-dən tap
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+            if (user == null || string.IsNullOrEmpty(user.Email))
+                return new BaseResponse<string>("User email not found", HttpStatusCode.NotFound);
+
+            var email = user.Email;
+
+            // 🔹 əməliyyatı Redis-ə saxla (30 saniyə)
             var transferData = new
             {
                 FromCardNumber = fromCardNumber,
@@ -319,32 +328,33 @@ namespace AzPay.Persistence.Services
             };
 
             string transferJson = System.Text.Json.JsonSerializer.Serialize(transferData);
-            await _redis.StringSetAsync($"transfer:{email}", transferJson, TimeSpan.FromSeconds(30));
+            await _redis.StringSetAsync($"transfer:{userId}", transferJson, TimeSpan.FromSeconds(30));
 
-            // 🔹 OTP göndər
-            await _otpService.GenerateOtpAsync(email);
+            // 🔹 OTP göndər (userId ilə işləyən versiya)
+            await _otpService.GenerateOtpAsync(userId, email);
 
-            return new BaseResponse<string>("OTP sent to email, confirm within 30 seconds", HttpStatusCode.OK);
+            return new BaseResponse<string>("OTP sent to your registered email, confirm within 30 seconds", HttpStatusCode.OK);
         }
 
+
         // 🔹 Step 2: OTP təsdiqi → Əməliyyatı icra et
-        public async Task<BaseResponse<string>> ConfirmCardToCardTransferAsync(string email, string otp)
+        public async Task<BaseResponse<string>> ConfirmCardToCardTransferAsync(string userId, string otp)
         {
-            // OTP check
-            var isValidOtp = await _otpService.VerifyOtpAsync(email, otp);
+            // OTP check (userId ilə)
+            var isValidOtp = await _otpService.VerifyOtpAsync(userId, otp);
             if (!isValidOtp)
                 return new BaseResponse<string>("Invalid or expired OTP", HttpStatusCode.BadRequest);
 
             // əməliyyatı Redis-dən götür
-            var transferJson = await _redis.StringGetAsync($"transfer:{email}");
+            var transferJson = await _redis.StringGetAsync($"transfer:{userId}");
             if (transferJson.IsNullOrEmpty)
                 return new BaseResponse<string>("No pending transfer found", HttpStatusCode.NotFound);
 
-            var transferData = System.Text.Json.JsonSerializer.Deserialize<dynamic>(transferJson!);
+            var transferData = System.Text.Json.JsonSerializer.Deserialize<JsonElement>(transferJson!);
 
-            string fromCardNumber = transferData?.GetProperty("FromCardNumber").GetString();
-            string toCardNumber = transferData?.GetProperty("ToCardNumber").GetString();
-            decimal amount = transferData?.GetProperty("Amount").GetDecimal();
+            string fromCardNumber = transferData.GetProperty("FromCardNumber").GetString()!;
+            string toCardNumber = transferData.GetProperty("ToCardNumber").GetString()!;
+            decimal amount = transferData.GetProperty("Amount").GetDecimal();
 
             var fromCard = await _context.Cards.Include(c => c.BankAccount)
                 .FirstOrDefaultAsync(c => c.CardNumber == fromCardNumber);
@@ -374,7 +384,7 @@ namespace AzPay.Persistence.Services
             await _context.SaveChangesAsync();
 
             // Redis-dən sil
-            await _redis.KeyDeleteAsync($"transfer:{email}");
+            await _redis.KeyDeleteAsync($"transfer:{userId}");
 
             return new BaseResponse<string>("Transfer successful", HttpStatusCode.OK);
         }
