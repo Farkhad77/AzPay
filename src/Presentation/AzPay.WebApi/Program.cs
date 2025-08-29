@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using AzPay.Persistence;
 using StackExchange.Redis;
+using Hangfire;
+using Hangfire.MemoryStorage;
+using AzPay.Persistence.Jobs;
 
 
 
@@ -47,7 +50,11 @@ builder.Services.AddSwaggerGen(options =>
         }
     });
 });
-
+builder.Services.AddHangfire(config =>
+{
+    config.UseMemoryStorage();
+});
+builder.Services.AddHangfireServer();
 
 builder.Services.AddDbContext<AzPayDbContext>(options =>
 {
@@ -99,7 +106,7 @@ builder.Services.AddAuthentication(options =>
         };
     });
 
-var redis = ConnectionMultiplexer.Connect("localhost:6379"); // Redis URL
+var redis = ConnectionMultiplexer.Connect("localhost:6379"); 
 builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.AddHttpContextAccessor();
 builder.Services.RegisterService();
@@ -118,6 +125,27 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.UseHangfireDashboard("/hangfire");
+using (var scope = app.Services.CreateScope())
+{
+    var job = scope.ServiceProvider.GetRequiredService<MonthlyInterestJob>();
+    RecurringJob.AddOrUpdate(
+        "monthly-credit-interest",
+        () => job.AddMonthlyInterestAsync(),
+        "0 0 1 * *" 
+    );
+}
+using (var scope = app.Services.CreateScope())
+{
+    var job = scope.ServiceProvider.GetRequiredService<CreditReminderJob>();
+
+    
+    RecurringJob.AddOrUpdate(
+        "credit-payment-reminder",
+        () => job.SendPaymentRemindersAsync(),
+        "0 8 * * *"
+    );
+}
 
 app.MapControllers();
 

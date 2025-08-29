@@ -27,7 +27,8 @@ namespace AzPay.Persistence.Contexts
         public DbSet<User> Users { get; set; }
         public DbSet<Transaction> Transactions { get; set; }
         public DbSet<BankAccount> BankAccounts { get; set; }
-        
+        public DbSet<Credit> Credits { get; set; }
+
     }
 
 }

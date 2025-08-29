@@ -16,5 +16,6 @@ namespace AzPay.Domain.Entities
 
         public ICollection<BankAccount> BankAccounts { get; set; } = new List<BankAccount>();
         public ICollection<Card> Cards { get; set; } = new List<Card>();
+        public ICollection<Credit> Credits { get; set; } = new List<Credit>();
     }
 }

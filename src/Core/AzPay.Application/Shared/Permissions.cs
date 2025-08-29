@@ -132,6 +132,31 @@ namespace AzPay.Application.Shared
             };
 
         }
+        public static class Credit
+        {
+            public const string Delete = "Credit.Delete";//ok
+            public const string Update = "Credit.Update";//ok
+            public const string Create = "Credit.Create";
+            public const string MyCredits = "Credit.MyCredits";
+            public const string GetAll = "Credit.GetAll";
+            public const string GetById = "Credit.GetById";
+            public const string GetByUserId = "Credit.GetByUserId";
+
+            public static List<string> All = new()
+            {
+                Create,
+                GetAll,
+                GetById,
+                GetByUserId,
+                Delete,
+                MyCredits,
+
+                Update
+
+
+
+            };
+        }
 
 
     }
