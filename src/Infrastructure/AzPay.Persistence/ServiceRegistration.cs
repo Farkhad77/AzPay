@@ -1,4 +1,5 @@
 ﻿using AzPay.Application.Abstracts.Services;
+using AzPay.Persistence.Jobs;
 using AzPay.Persistence.Services;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -17,6 +18,7 @@ namespace AzPay.Persistence
             services.AddScoped<Application.Abstracts.Repositories.ITransactionRepository, Repositories.TransactionRepository>();
             services.AddScoped<Application.Abstracts.Repositories.ICardRepository, Repositories.CardRepository>();
             services.AddScoped<Application.Abstracts.Repositories.IBankAccountRepository, Repositories.BankAccountRepository>();
+            services.AddScoped<Application.Abstracts.Repositories.ICreditRepository, Repositories.CreditRepository>();
             #endregion
             #region Services
             services.AddScoped<IUserService, UserService>();
@@ -26,6 +28,11 @@ namespace AzPay.Persistence
             services.AddScoped<ITransactionService, TransactionService>();
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<IOtpService, OtpService>();
+            services.AddScoped<ICreditService,CreditService>();
+            #endregion
+            #region Jobs
+            services.AddScoped<CreditReminderJob>();
+            services.AddScoped<MonthlyInterestJob>();
             #endregion
         }
 

@@ -118,6 +118,46 @@ namespace AzPay.Persistence.Migrations
                     b.ToTable("Cards");
                 });
 
+            modelBuilder.Entity("AzPay.Domain.Entities.Credit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("IssuedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastInterestAppliedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("PayableAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IssuedAtUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Credits");
+                });
+
             modelBuilder.Entity("AzPay.Domain.Entities.Transaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -409,6 +449,17 @@ namespace AzPay.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("AzPay.Domain.Entities.Credit", b =>
+                {
+                    b.HasOne("AzPay.Domain.Entities.User", "User")
+                        .WithMany("Credits")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("AzPay.Domain.Entities.Transaction", b =>
                 {
                     b.HasOne("AzPay.Domain.Entities.BankAccount", "FromAccount")
@@ -512,6 +563,8 @@ namespace AzPay.Persistence.Migrations
                     b.Navigation("BankAccounts");
 
                     b.Navigation("Cards");
+
+                    b.Navigation("Credits");
                 });
 #pragma warning restore 612, 618
         }
