@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -17,5 +18,7 @@ namespace AzPay.Domain.Entities
         public ICollection<BankAccount> BankAccounts { get; set; } = new List<BankAccount>();
         public ICollection<Card> Cards { get; set; } = new List<Card>();
         public ICollection<Credit> Credits { get; set; } = new List<Credit>();
+        public ICollection<PortfolioAsset> PortfolioAssets { get; set; }
+        public ICollection<Trade> Trades { get; set; }
     }
 }
