@@ -28,6 +28,10 @@ namespace AzPay.Persistence.Contexts
         public DbSet<Transaction> Transactions { get; set; }
         public DbSet<BankAccount> BankAccounts { get; set; }
         public DbSet<Credit> Credits { get; set; }
+        public DbSet<Asset> Assets { get; set; }
+        public DbSet<Trade> Trades { get; set; }
+        public DbSet<PortfolioAsset> PortfolioAssets { get; set; }
+      
 
     }
 
