@@ -17,8 +17,13 @@ namespace AzPay.Persistence
             #region Repostories
             services.AddScoped<Application.Abstracts.Repositories.ITransactionRepository, Repositories.TransactionRepository>();
             services.AddScoped<Application.Abstracts.Repositories.ICardRepository, Repositories.CardRepository>();
-            services.AddScoped<Application.Abstracts.Repositories.IBankAccountRepository, Repositories.BankAccountRepository>();
+            services.AddScoped<Application.Abstracts.Repositories.IPortfolioAssetRepository, Repositories.PortfolioAssetRepository>();
             services.AddScoped<Application.Abstracts.Repositories.ICreditRepository, Repositories.CreditRepository>();
+            services.AddScoped<Application.Abstracts.Repositories.ITradeRepository, Repositories.TradeRepository>();
+            services.AddScoped<Application.Abstracts.Repositories.IAssetRepository, Repositories.AssetRepository>();
+
+
+
             #endregion
             #region Services
             services.AddScoped<IUserService, UserService>();
@@ -29,6 +34,10 @@ namespace AzPay.Persistence
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<IOtpService, OtpService>();
             services.AddScoped<ICreditService,CreditService>();
+            services.AddScoped<IPriceService, PriceService>();
+            services.AddScoped<ITradeService, TradeService>();
+           
+
             #endregion
             #region Jobs
             services.AddScoped<CreditReminderJob>();

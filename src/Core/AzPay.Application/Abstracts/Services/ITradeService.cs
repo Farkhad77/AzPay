@@ -9,7 +9,8 @@ namespace AzPay.Application.Abstracts.Services
 {
     public interface ITradeService
     {
-        Task<bool> BuyAsync(string userId, TradeDto dto);
-        Task<bool> SellAsync(string userId, string symbol, decimal quantity);
+        Task<TradeResponseDto> ExecuteTradeAsync(string userId, TradeRequestDto dto);
+        Task<IEnumerable<TradeResponseDto>> GetMyTradesAsync(string userId);
+        Task<bool> AddFundsAsync(string userId, AddFundsRequestDto dto);
     }
 }

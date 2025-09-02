@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 namespace AzPay.Persistence.Services
 {
-    public class TradeService:ITradeService
+    public class TradeService : ITradeService
     {
         private readonly AzPayDbContext _context;
         private readonly IPriceService _priceService;
@@ -22,38 +22,86 @@ namespace AzPay.Persistence.Services
             _context = context;
             _priceService = priceService;
         }
-        public Task<bool> BuyAsync(string userId, TradeDto dto)
-        {
-            return BuyAsyncInternal(userId, dto.Symbol, dto.Quantity);
-        }
 
-        // Private method əvvəlki BuyAsync logic-i saxlayır
-        private async Task<bool> BuyAsyncInternal(string userId, string symbol, decimal quantity)
+        public async Task<TradeResponseDto> ExecuteTradeAsync(string userId, TradeRequestDto dto)
         {
-            var asset = await _context.Assets.FirstOrDefaultAsync(a => a.Symbol == symbol);
-            if (asset == null) return false;
+            var user = await _context.Users
+                .Include(u => u.PortfolioAssets)
+                .FirstOrDefaultAsync(u => u.Id == userId);
 
-            var price = await _priceService.GetPriceAsync(symbol);
+            if (user == null)
+                throw new Exception("User not found.");
+
+            var asset = await _context.Assets.FirstOrDefaultAsync(a => a.Symbol == dto.Symbol);
+            if (asset == null)
+                throw new Exception("Asset not found.");
+
+            var price = await _priceService.GetPriceAsync(dto.Symbol);
 
             var trade = new Trade
             {
                 UserId = userId,
                 AssetId = asset.Id,
-                Quantity = quantity,
+                Quantity = dto.Quantity,
                 Price = price,
                 TradeDate = DateTime.UtcNow,
-                Type = TradeType.Buy
+                Type = dto.Type,
+                Status = TradeStatus.Completed
             };
-            _context.Trades.Add(trade);
 
+            if (dto.Type == TradeType.Buy)
+            {
+                if (user.TradeBalance < price * dto.Quantity)
+                {
+                    trade.Status = TradeStatus.Failed;
+                }
+                else
+                {
+                    user.TradeBalance -= price * dto.Quantity;
+                    await HandleBuyAsync(user, asset, dto.Quantity, price);
+                }
+            }
+            else if (dto.Type == TradeType.Sell)
+            {
+                var portfolio = user.PortfolioAssets.FirstOrDefault(p => p.AssetId == asset.Id);
+                if (portfolio == null || portfolio.Quantity < dto.Quantity)
+                {
+                    trade.Status = TradeStatus.Failed;
+                }
+                else
+                {
+                    await HandleSellAsync(user, portfolio, dto.Quantity, price);
+                    trade.ProfitLoss = (price - portfolio.AveragePrice) * dto.Quantity;
+                }
+            }
+
+            _context.Trades.Add(trade);
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+
+            return new TradeResponseDto
+            {
+                TradeId = trade.Id,
+                Symbol = dto.Symbol,
+                Quantity = trade.Quantity,
+                Price = trade.Price,
+                TradeDate = trade.TradeDate,
+                Type = trade.Type,
+                ProfitLoss = trade.ProfitLoss,
+                Status = trade.Status
+            };
+        }
+
+        private async Task HandleBuyAsync(User user, Asset asset, decimal quantity, decimal price)
+        {
             var portfolio = await _context.PortfolioAssets
-                .FirstOrDefaultAsync(p => p.UserId == userId && p.AssetId == asset.Id);
+                .FirstOrDefaultAsync(p => p.UserId == user.Id && p.AssetId == asset.Id);
 
             if (portfolio == null)
             {
                 portfolio = new PortfolioAsset
                 {
-                    UserId = userId,
+                    UserId = user.Id,
                     AssetId = asset.Id,
                     Quantity = quantity,
                     AveragePrice = price
@@ -62,49 +110,101 @@ namespace AzPay.Persistence.Services
             }
             else
             {
-                var totalCost = portfolio.AveragePrice * portfolio.Quantity + price * quantity;
-                var totalQuantity = portfolio.Quantity + quantity;
-                portfolio.AveragePrice = totalCost / totalQuantity;
-                portfolio.Quantity = totalQuantity;
+                var totalValue = portfolio.AveragePrice * portfolio.Quantity + price * quantity;
+                portfolio.Quantity += quantity;
+                portfolio.AveragePrice = totalValue / portfolio.Quantity;
                 _context.PortfolioAssets.Update(portfolio);
             }
+        }
+
+        private async Task HandleSellAsync(User user, PortfolioAsset portfolio, decimal quantity, decimal price)
+        {
+            portfolio.Quantity -= quantity;
+            if (portfolio.Quantity <= 0)
+            {
+                _context.PortfolioAssets.Remove(portfolio);
+            }
+            else
+            {
+                _context.PortfolioAssets.Update(portfolio);
+            }
+
+            user.TradeBalance += price * quantity;
+        }
+
+        public async Task<IEnumerable<TradeResponseDto>> GetMyTradesAsync(string userId)
+        {
+            return await _context.Trades
+                .Where(t => t.UserId == userId)
+                .OrderByDescending(t => t.TradeDate)
+                .Select(t => new TradeResponseDto
+                {
+                    TradeId = t.Id,
+                    Symbol = t.Asset.Symbol,
+                    Quantity = t.Quantity,
+                    Price = t.Price,
+                    TradeDate = t.TradeDate,
+                    Type = t.Type,
+                    ProfitLoss = t.ProfitLoss,
+                    Status = t.Status
+                })
+                .ToListAsync();
+        }
+        public async Task<bool> AddFundsAsync(string userId, AddFundsRequestDto dto)
+        {
+            var user = await _context.Users
+                .Include(u => u.BankAccounts)
+                .Include(u => u.Cards)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+
+            if (user == null)
+                throw new Exception("User not found.");
+
+            if (dto.Amount <= 0)
+                throw new Exception("Amount must be greater than zero.");
+
+            if (dto.Method == FundingMethod.Card)
+            {
+                if (string.IsNullOrEmpty(dto.CardNumber))
+                    throw new Exception("Card number is required.");
+
+                var card = user.Cards.FirstOrDefault(c => c.CardNumber == dto.CardNumber);
+                if (card == null)
+                    throw new Exception("Card does not belong to the user.");
+
+                if (card.Balance < dto.Amount)
+                    throw new Exception("Insufficient funds on the card.");
+
+                // Kartdan pul çıxılır
+                card.Balance -= dto.Amount;
+                _context.Cards.Update(card);
+            }
+
+            if (dto.Method == FundingMethod.BankAccount)
+            {
+                if (string.IsNullOrEmpty(dto.IBAN))
+                    throw new Exception("IBAN is required.");
+
+                var account = user.BankAccounts.FirstOrDefault(b => b.IBAN == dto.IBAN);
+                if (account == null)
+                    throw new Exception("Bank account does not belong to the user.");
+
+                if (account.Balance < dto.Amount)
+                    throw new Exception("Insufficient funds on the bank account.");
+
+                // Bank hesabından pul çıxılır
+                account.Balance -= dto.Amount;
+                _context.BankAccounts.Update(account);
+            }
+
+            // User trading balansına əlavə olunur
+            user.TradeBalance += dto.Amount;
+            _context.Users.Update(user);
 
             await _context.SaveChangesAsync();
             return true;
         }
-        public async Task<bool> SellAsync(string userId, string symbol, decimal quantity)
-   {
-    var asset = await _context.Assets.FirstOrDefaultAsync(a => a.Symbol == symbol);
-    if (asset == null) return false;
-
-    var portfolio = await _context.PortfolioAssets
-        .FirstOrDefaultAsync(p => p.UserId == userId && p.AssetId == asset.Id);
-
-    if (portfolio == null || portfolio.Quantity < quantity)
-        return false; // kifayət qədər aktiv yoxdur
-
-    var price = await _priceService.GetPriceAsync(symbol);
-
-    var trade = new Trade
-    {
-        UserId = userId,
-        AssetId = asset.Id,
-        Quantity = quantity,
-        Price = price,
-        TradeDate = DateTime.UtcNow,
-        Type = TradeType.Sell
-    };
-    _context.Trades.Add(trade);
-
-    // Portfolio update
-    portfolio.Quantity -= quantity;
-    if (portfolio.Quantity == 0)
-        _context.PortfolioAssets.Remove(portfolio);
-    else
-        _context.PortfolioAssets.Update(portfolio);
-
-    await _context.SaveChangesAsync();
-    return true;
-}
     }
+
 }
+

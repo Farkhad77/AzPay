@@ -480,45 +480,49 @@ namespace AzPay.Persistence.Services
         // Card Deposit
         public async Task<BaseResponse<TransactionDto>> DepositToCardAsync(TransactionDepositCardDto dto, string userId)
         {
+            // Card-ı gətiririk və istifadəçinin sahibi olduğunu yoxlayırıq
             var card = await _context.Cards
-                .Include(c => c.BankAccount)
                 .FirstOrDefaultAsync(c => c.CardNumber == dto.CardNumber && c.BankAccount.UserId == userId);
 
             if (card == null)
                 return new BaseResponse<TransactionDto>("Card not found or not owned by user", HttpStatusCode.Forbidden);
 
-            var account = card.BankAccount;
-
+            // Düzgün məbləği yoxlayırıq
             if (dto.Amount <= 0)
                 return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
 
-            account.Balance += dto.Amount;
+            // Card balansını artırırıq
+            card.Balance += dto.Amount;
 
+            // Transaction yaratmaq
             var transaction = new Transaction
             {
                 Id = Guid.NewGuid(),
                 Amount = dto.Amount,
                 Type = TransactionType.Deposit,
                 CreatedAt = DateTime.UtcNow,
-                ToAccountId = account.Id,
+                ToCardId = card.Id,  // Card yönümlü transaction
                 Description = $"Deposit via card {card.CardNumber}"
             };
 
+            // Transaction DB-yə əlavə olunur
             await _context.Transactions.AddAsync(transaction);
+
+            // Card balansının update olunması üçün SaveChangesAsync çağırılır
             await _context.SaveChangesAsync();
 
+            // DTO yaradılır
             var result = new TransactionDto
             {
                 Id = transaction.Id,
                 Amount = transaction.Amount,
                 Type = transaction.Type,
                 CreatedAt = transaction.CreatedAt,
-                FromAccountId = transaction.FromAccountId,
-                ToAccountId = transaction.ToAccountId,
+                ToCardId = transaction.ToCardId,
                 Description = transaction.Description
             };
 
-            return new BaseResponse<TransactionDto>("Deposit: ",result, HttpStatusCode.Created);
+            return new BaseResponse<TransactionDto>("Deposit successful", result, HttpStatusCode.Created);
         }
 
 
