@@ -16,6 +16,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
+using AzPay.Application.DTOs.TradeDTOs;
+using AzPay.Domain.Enums;
+using AzPay.Persistence.Contexts;
 
 namespace AzPay.Persistence.Services
 {
@@ -26,10 +29,12 @@ namespace AzPay.Persistence.Services
         private readonly JWTSettings _jwtSetting;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IRoleService _roleService;
+        private readonly AzPayDbContext _context;
 
         public UserService(UserManager<User> userManager, SignInManager<User> signInManager,
             IOptions<JWTSettings> jwtSetting,
-            RoleManager<IdentityRole> roleManager, IRoleService roleService
+            RoleManager<IdentityRole> roleManager, IRoleService roleService,
+            AzPayDbContext context
             )
         {
             _userManager = userManager;
@@ -37,6 +42,7 @@ namespace AzPay.Persistence.Services
             _jwtSetting = jwtSetting.Value;
             _roleManager = roleManager;
             _roleService = roleService;
+            _context = context;
 
         }
 
@@ -227,5 +233,7 @@ namespace AzPay.Persistence.Services
             var newAccessToken = await GenerateTokensAsync(user);
             return new("Token refreshed", newAccessToken, HttpStatusCode.OK);
         }
+      
+
     }
 }

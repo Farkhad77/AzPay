@@ -138,9 +138,9 @@ namespace AzPay.Application.Shared
             public const string Update = "Credit.Update";//ok
             public const string Create = "Credit.Create";
             public const string MyCredits = "Credit.MyCredits";
-            public const string GetAll = "Credit.GetAll";
-            public const string GetById = "Credit.GetById";
-            public const string GetByUserId = "Credit.GetByUserId";
+            public const string GetAll = "Credit.GetAll";//ok
+            public const string GetById = "Credit.GetById";//ok
+            public const string GetByUserId = "Credit.GetByUserId";//ok
 
             public static List<string> All = new()
             {
@@ -156,6 +156,19 @@ namespace AzPay.Application.Shared
 
 
             };
+        }
+        public static class Trade
+        {
+            public const string GetMyTrades = "Trade.GetMyTrades";
+            public const string GetAllTrades = "Trade.GetAllTrades";
+            public const string GetTradeById = "Trade.GetTradeById";
+            public static List<string> All = new()
+            {
+                GetMyTrades,
+                GetAllTrades,
+                GetTradeById,
+            };
+
         }
 
 

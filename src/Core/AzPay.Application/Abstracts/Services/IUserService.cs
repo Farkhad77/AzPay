@@ -1,4 +1,5 @@
-﻿using AzPay.Application.DTOs.UserDTOs;
+﻿using AzPay.Application.DTOs.TradeDTOs;
+using AzPay.Application.DTOs.UserDTOs;
 using AzPay.Application.Shared;
 using System;
 using System.Collections.Generic;
@@ -13,5 +14,6 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<string>> RegisterAsync(UserRegisterDto dto);
         Task<BaseResponse<TokenResponse>> Login(UserLoginDto dto);
         Task<BaseResponse<TokenResponse>> RefreshTokenAsync(RefreshTokenRequest request);
+        
     }
 }

@@ -109,6 +109,7 @@ builder.Services.AddAuthentication(options =>
 var redis = ConnectionMultiplexer.Connect("localhost:6379"); 
 builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient();
 builder.Services.RegisterService();
 
 var app = builder.Build();
