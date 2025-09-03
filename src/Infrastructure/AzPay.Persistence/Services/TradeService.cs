@@ -1,8 +1,10 @@
-﻿using AzPay.Application.Abstracts.Services;
+﻿using AzPay.Application.Abstracts.Repositories;
+using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.TradeDTOs;
 using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -16,11 +18,18 @@ namespace AzPay.Persistence.Services
     {
         private readonly AzPayDbContext _context;
         private readonly IPriceService _priceService;
+        private readonly UserManager<User> _userManager;
+        private readonly IRepository<Card> _cardRepository;
+        private readonly IRepository<BankAccount> _bankRepository;
 
-        public TradeService(AzPayDbContext context, IPriceService priceService)
+        public TradeService(AzPayDbContext context, IPriceService priceService, IRepository<Card> cardRepository,UserManager<User> userManager, IRepository<BankAccount> bankRepository
+            )
         {
             _context = context;
             _priceService = priceService;
+            _cardRepository = cardRepository;
+            _userManager = userManager;
+            _bankRepository = bankRepository;
         }
 
         public async Task<TradeResponseDto> ExecuteTradeAsync(string userId, TradeRequestDto dto)
@@ -150,11 +159,10 @@ namespace AzPay.Persistence.Services
                 })
                 .ToListAsync();
         }
-        public async Task<bool> AddFundsAsync(string userId, AddFundsRequestDto dto)
+        public async Task<bool> AddFundsFromCardAsync(string userId, AddFundsFromCardDto dto)
         {
             var user = await _context.Users
-                .Include(u => u.BankAccounts)
-                .Include(u => u.Cards)
+                .Include(u => ((User)u).Cards)
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
             if (user == null)
@@ -163,48 +171,58 @@ namespace AzPay.Persistence.Services
             if (dto.Amount <= 0)
                 throw new Exception("Amount must be greater than zero.");
 
-            if (dto.Method == FundingMethod.Card)
-            {
-                if (string.IsNullOrEmpty(dto.CardNumber))
-                    throw new Exception("Card number is required.");
+            var appUser = (User)user;
+            var card = appUser.Cards.FirstOrDefault(c => c.CardNumber == dto.CardNumber);
+            if (card == null)
+                throw new Exception("Card does not belong to the user.");
 
-                var card = user.Cards.FirstOrDefault(c => c.CardNumber == dto.CardNumber);
-                if (card == null)
-                    throw new Exception("Card does not belong to the user.");
+            if (card.Balance < dto.Amount)
+                throw new Exception("Insufficient funds on the card.");
 
-                if (card.Balance < dto.Amount)
-                    throw new Exception("Insufficient funds on the card.");
+            // Kartdan pul çıxılır
+            card.Balance -= dto.Amount;
+            _cardRepository.Update(card);
 
-                // Kartdan pul çıxılır
-                card.Balance -= dto.Amount;
-                _context.Cards.Update(card);
-            }
+            // Trade balansına əlavə olunur
+            appUser.TradeBalance += dto.Amount;
+            _context.Users.Update(appUser);
 
-            if (dto.Method == FundingMethod.BankAccount)
-            {
-                if (string.IsNullOrEmpty(dto.IBAN))
-                    throw new Exception("IBAN is required.");
-
-                var account = user.BankAccounts.FirstOrDefault(b => b.IBAN == dto.IBAN);
-                if (account == null)
-                    throw new Exception("Bank account does not belong to the user.");
-
-                if (account.Balance < dto.Amount)
-                    throw new Exception("Insufficient funds on the bank account.");
-
-                // Bank hesabından pul çıxılır
-                account.Balance -= dto.Amount;
-                _context.BankAccounts.Update(account);
-            }
-
-            // User trading balansına əlavə olunur
-            user.TradeBalance += dto.Amount;
-            _context.Users.Update(user);
-
-            await _context.SaveChangesAsync();
+            await _cardRepository.SaveChangeAsync();
             return true;
         }
-    }
+        public async Task<bool> AddFundsFromBankAsync(string userId, AddFundsFromBankDto dto)
+        {
+            var user = await _context.Users
+                .Include(u => ((User)u).BankAccounts)
+                .FirstOrDefaultAsync(u => u.Id == userId);
 
+            if (user == null)
+                throw new Exception("User not found.");
+
+            if (dto.Amount <= 0)
+                throw new Exception("Amount must be greater than zero.");
+
+            var appUser = (User)user;
+            var account = appUser.BankAccounts.FirstOrDefault(b => b.IBAN == dto.IBAN);
+            if (account == null)
+                throw new Exception("Bank account does not belong to the user.");
+
+            if (account.Balance < dto.Amount)
+                throw new Exception("Insufficient funds on the bank account.");
+
+            // Bank hesabından pul çıxılır
+            account.Balance -= dto.Amount;
+            _bankRepository.Update(account);
+
+            // Trade balansına əlavə olunur
+            appUser.TradeBalance += dto.Amount;
+            _context.Users.Update(appUser);
+
+            await _bankRepository.SaveChangeAsync();
+            return true;
+        }
+
+
+    }
 }
 

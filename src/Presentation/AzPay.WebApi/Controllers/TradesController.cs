@@ -49,6 +49,7 @@ namespace AzPay.WebApi.Controllers
 
         // GET: api/trades
         [HttpGet]
+        [Authorize]
         public async Task<IActionResult> GetMyTrades()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -58,23 +59,26 @@ namespace AzPay.WebApi.Controllers
             var trades = await _tradeService.GetMyTradesAsync(userId);
             return Ok(trades);
         }
-        [HttpPost("add-funds")]
-        public async Task<IActionResult> AddFunds([FromBody] AddFundsRequestDto dto)
+        [HttpPost("add-from-card")]
+        [Authorize]
+        public async Task<IActionResult> AddFromCard(AddFundsFromCardDto dto)
         {
-            // Token-dan userId almaq
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userId))
-                return Unauthorized("User not found in token.");
+            if (userId == null) return Unauthorized();
 
-            try
-            {
-                await _tradeService.AddFundsAsync(userId, dto);
-                return Ok(new { message = "Funds added successfully to trading balance." });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            var result = await _tradeService.AddFundsFromCardAsync(userId, dto);
+            return Ok(new { success = result });
+        }
+
+        [HttpPost("add-from-bank")]
+        [Authorize]
+        public async Task<IActionResult> AddFromBank(AddFundsFromBankDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId == null) return Unauthorized();
+
+            var result = await _tradeService.AddFundsFromBankAsync(userId, dto);
+            return Ok(new { success = result });
         }
     }
 

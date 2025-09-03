@@ -11,6 +11,7 @@ namespace AzPay.Application.Abstracts.Services
     {
         Task<TradeResponseDto> ExecuteTradeAsync(string userId, TradeRequestDto dto);
         Task<IEnumerable<TradeResponseDto>> GetMyTradesAsync(string userId);
-        Task<bool> AddFundsAsync(string userId, AddFundsRequestDto dto);
+        Task<bool> AddFundsFromCardAsync(string userId, AddFundsFromCardDto dto);
+        Task<bool> AddFundsFromBankAsync(string userId, AddFundsFromBankDto dto);
     }
 }
