@@ -2,6 +2,7 @@
 using AzPay.Application.DTOs.BankAccountDTOs;
 using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
+using AzPay.Application.Shared.Helpers;
 using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
@@ -11,6 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using CardStatus = AzPay.Domain.Enums.CardStatus;
@@ -164,7 +166,7 @@ namespace AzPay.Persistence.Services
                 Status = CardStatus.Pending,
                 CreatedAt = DateTime.UtcNow,
                 UserId = userId,
-                PinCode = dto.PinCode
+                PinCode = PinHelper.HashPin(dto.PinCode)
 
 
             };
@@ -257,8 +259,8 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<List<TransactionDto>>(transactions, "Transactions fetched successfully", HttpStatusCode.OK);
         }
+      
 
-       
     }
 
 }
