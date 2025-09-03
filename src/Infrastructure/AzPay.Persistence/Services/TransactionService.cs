@@ -1,6 +1,7 @@
 ﻿using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
+using AzPay.Application.Shared.Helpers;
 using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
@@ -291,7 +292,7 @@ namespace AzPay.Persistence.Services
 
         // --- Carddan Carda Transfer ---
         public async Task<BaseResponse<string>> RequestCardToCardTransferAsync(
-      string userId, string fromCardNumber, string toCardNumber, decimal amount)
+        string userId, string fromCardNumber, string toCardNumber, decimal amount)
         {
             // user öz kartını yoxlasın
             var fromCard = await _context.Cards
@@ -400,6 +401,13 @@ namespace AzPay.Persistence.Services
 
             var account = card.BankAccount;
 
+            // 🔐 PIN yoxlama
+            if (string.IsNullOrWhiteSpace(dto.PinCode))
+                return new BaseResponse<TransactionDto>("Pin code is required", HttpStatusCode.BadRequest);
+
+            if (!PinHelper.VerifyPin(dto.PinCode, card.PinCode))
+                return new BaseResponse<TransactionDto>("Invalid pin code", HttpStatusCode.Forbidden);
+
             if (dto.Amount <= 0)
                 return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
 
@@ -435,7 +443,7 @@ namespace AzPay.Persistence.Services
                 Description = transaction.Description
             };
 
-            return new BaseResponse<TransactionDto>("Withdraw:",result, HttpStatusCode.Created);
+            return new BaseResponse<TransactionDto>("Withdraw successful", result, HttpStatusCode.Created);
         }
         public async Task<BaseResponse<TransactionDto>> DepositToBankAccountAsync(TransactionDepositBankAccountDto dto, string userId)
         {
@@ -487,6 +495,13 @@ namespace AzPay.Persistence.Services
             if (card == null)
                 return new BaseResponse<TransactionDto>("Card not found or not owned by user", HttpStatusCode.Forbidden);
 
+            // 🔐 PIN yoxlama
+            if (string.IsNullOrWhiteSpace(dto.PinCode))
+                return new BaseResponse<TransactionDto>("Pin code is required", HttpStatusCode.BadRequest);
+
+            if (!PinHelper.VerifyPin(dto.PinCode, card.PinCode))
+                return new BaseResponse<TransactionDto>("Invalid pin code", HttpStatusCode.Forbidden);
+
             // Düzgün məbləği yoxlayırıq
             if (dto.Amount <= 0)
                 return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
@@ -507,8 +522,6 @@ namespace AzPay.Persistence.Services
 
             // Transaction DB-yə əlavə olunur
             await _context.Transactions.AddAsync(transaction);
-
-            // Card balansının update olunması üçün SaveChangesAsync çağırılır
             await _context.SaveChangesAsync();
 
             // DTO yaradılır

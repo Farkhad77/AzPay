@@ -1,6 +1,7 @@
 ﻿using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.CardDTOs;
 using AzPay.Application.Shared;
+using AzPay.Application.Shared.Helpers;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
@@ -197,7 +198,9 @@ namespace AzPay.Persistence.Services
             if (string.IsNullOrWhiteSpace(newPinCode) || !System.Text.RegularExpressions.Regex.IsMatch(newPinCode, @"^\d{4}$"))
                 return new BaseResponse<string>("Pin code must be exactly 4 digits", HttpStatusCode.BadRequest);
 
-            card.PinCode = newPinCode;
+            // 🔐 Yeni PIN kod hash + salt ilə saxlanılır
+            card.PinCode = PinHelper.HashPin(newPinCode);
+
             await _context.SaveChangesAsync();
 
             return new BaseResponse<string>("Pin code updated successfully", HttpStatusCode.OK);
