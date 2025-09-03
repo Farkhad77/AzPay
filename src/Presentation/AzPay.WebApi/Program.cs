@@ -11,6 +11,8 @@ using StackExchange.Redis;
 using Hangfire;
 using Hangfire.MemoryStorage;
 using AzPay.Persistence.Jobs;
+using AzPay.Application.Abstracts.Repositories;
+using AzPay.Persistence.Repositories;
 
 
 
@@ -110,6 +112,7 @@ var redis = ConnectionMultiplexer.Connect("localhost:6379");
 builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.RegisterService();
 
 var app = builder.Build();

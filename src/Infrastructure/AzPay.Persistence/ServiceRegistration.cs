@@ -21,6 +21,8 @@ namespace AzPay.Persistence
             services.AddScoped<Application.Abstracts.Repositories.ICreditRepository, Repositories.CreditRepository>();
             services.AddScoped<Application.Abstracts.Repositories.ITradeRepository, Repositories.TradeRepository>();
             services.AddScoped<Application.Abstracts.Repositories.IAssetRepository, Repositories.AssetRepository>();
+            services.AddScoped<Application.Abstracts.Repositories.IBankAccountRepository, Repositories.BankAccountRepository>();
+         
 
 
 
