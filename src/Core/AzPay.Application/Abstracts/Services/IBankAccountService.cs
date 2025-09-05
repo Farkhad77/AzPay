@@ -23,5 +23,6 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<string>> FreezeBankAccountAsync(Guid accountId);
         Task<BaseResponse<string>> UnfreezeBankAccountAsync(Guid accountId);
         Task<BaseResponse<List<TransactionDto>>> ViewOwnTransactionAsync(string userId);
+        Task<BaseResponse<List<BankAccountDto>>> GetMyBankAccountsAsync(string userId);
     }
 }

@@ -136,6 +136,11 @@ namespace AzPay.Persistence.Services
             if (account == null)
                 return new BaseResponse<string>("Bank account not found", false, HttpStatusCode.NotFound);
 
+            // 🔒 Frozen yoxlanışı
+            var frozenCheck = CheckIfAccountFrozen(account);
+            if (frozenCheck != null)
+                return frozenCheck;
+
             if (dto.Amount <= 0)
                 return new BaseResponse<string>("Withdrawal amount must be greater than zero", false, HttpStatusCode.BadRequest);
 
@@ -153,7 +158,12 @@ namespace AzPay.Persistence.Services
                 .FirstOrDefaultAsync(x => x.Id == dto.BankAccountId && x.UserId == userId);
 
             if (account == null)
-                return new BaseResponse<string>("Bank account not found or not yours", HttpStatusCode.Forbidden);
+                return new BaseResponse<string>("Bank account not found or not yours", false, HttpStatusCode.Forbidden);
+
+            // 🔒 Frozen yoxlanışı
+            var frozenCheck = CheckIfAccountFrozen(account);
+            if (frozenCheck != null)
+                return frozenCheck;
 
             string cardNumber = CardNumberGenerator.GenerateVisaCardNumber();
 
@@ -161,14 +171,12 @@ namespace AzPay.Persistence.Services
             {
                 Id = Guid.NewGuid(),
                 CardNumber = cardNumber,
-                CVV = GenerateCVV(),           // CVV burada random təyin olunur
+                CVV = GenerateCVV(),
                 BankAccountId = account.Id,
                 Status = CardStatus.Pending,
                 CreatedAt = DateTime.UtcNow,
                 UserId = userId,
                 PinCode = PinHelper.HashPin(dto.PinCode)
-
-
             };
 
             _context.Cards.Add(card);
@@ -185,7 +193,19 @@ namespace AzPay.Persistence.Services
             var random = new Random();
             return random.Next(100, 999).ToString(); // 3 rəqəmli CVV
         }
+        private BaseResponse<string>? CheckIfAccountFrozen(BankAccount account)
+        {
+            if (account.Status == BankAccountStatus.Frozen)
+            {
+                return new BaseResponse<string>(
+                    "This bank account is frozen. Operation is not allowed.",
+                    false,
+                    HttpStatusCode.Forbidden
+                );
+            }
 
+            return null; // frozen deyil, davam etmək olar
+        }
 
         public async Task<BaseResponse<string>> ApproveCardAsync(BankAccountApproveCardDto dto)
         {
@@ -259,7 +279,28 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<List<TransactionDto>>(transactions, "Transactions fetched successfully", HttpStatusCode.OK);
         }
-      
+        public async Task<BaseResponse<List<BankAccountDto>>> GetMyBankAccountsAsync(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return new BaseResponse<List<BankAccountDto>>("UserId is required", false, HttpStatusCode.BadRequest);
+
+            var accounts = await _context.BankAccounts
+                .Where(b => b.UserId == userId)
+                .Select(b => new BankAccountDto
+                {
+                    Id = b.Id,
+                    IBAN = b.IBAN,
+                    UserId = b.UserId,
+                    CreatedAt = b.CreatedAt,
+                    Balance = b.Balance
+                })
+                .ToListAsync();
+
+            if (!accounts.Any())
+                return new BaseResponse<List<BankAccountDto>>("No bank accounts found for this user", false, HttpStatusCode.NotFound);
+
+            return new BaseResponse<List<BankAccountDto>>(accounts, "Bank accounts retrieved successfully", HttpStatusCode.OK);
+        }
 
     }
 
