@@ -124,6 +124,17 @@ namespace AzPay.WebApi.Controllers
             var result = await _bankAccountService.UnfreezeBankAccountAsync(accountId);
             return StatusCode((int)result.StatusCode, result);
         }
+        [HttpGet("my")]
+        [Authorize] // yalnız login olmuş istifadəçi görə bilsin
+        public async Task<IActionResult> GetMyBankAccounts()
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized("User not found in token.");
+
+            var result = await _bankAccountService.GetMyBankAccountsAsync(userId);
+            return StatusCode((int)result.StatusCode, result);
+        }
     }
 }
 
