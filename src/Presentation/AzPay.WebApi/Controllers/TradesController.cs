@@ -5,6 +5,7 @@ namespace AzPay.WebApi.Controllers
 {
     using AzPay.Application.Abstracts.Services;
     using AzPay.Application.DTOs.TradeDTOs;
+    using AzPay.Application.Shared;
     using AzPay.Domain.Enums;
     using AzPay.Persistence.Services;
     using Microsoft.AspNetCore.Authorization;
@@ -79,6 +80,28 @@ namespace AzPay.WebApi.Controllers
 
             var result = await _tradeService.AddFundsFromBankAsync(userId, dto);
             return Ok(new { success = result });
+        }
+        [HttpDelete("{id}")]
+        [Authorize(Policy = Permissions.Card.GetAll)]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var response = await _tradeService.DeleteTradeAsync(id);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpGet("{id}")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var response = await _tradeService.GetByIdAsync(id);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> GetAll()
+        {
+            var response = await _tradeService.GetAllAsync();
+            return StatusCode((int)response.StatusCode, response);
         }
     }
 
