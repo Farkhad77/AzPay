@@ -1,6 +1,9 @@
 ﻿using AzPay.Application.Abstracts.Repositories;
 using AzPay.Application.Abstracts.Services;
+using AzPay.Application.DTOs.AssetDTOs;
 using AzPay.Application.DTOs.TradeDTOs;
+using AzPay.Application.DTOs.UserDTOs;
+using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
@@ -9,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -220,6 +224,90 @@ namespace AzPay.Persistence.Services
 
             await _bankRepository.SaveChangeAsync();
             return true;
+        }
+        public async Task<BaseResponse<bool>> DeleteTradeAsync(Guid tradeId)
+        {
+            var trade = await _context.Trades.FirstOrDefaultAsync(t => t.Id == tradeId);
+
+            if (trade == null)
+                return new BaseResponse<bool>("Trade tapılmadı", HttpStatusCode.NotFound);
+
+            _context.Trades.Remove(trade);
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<bool>(true, "Trade uğurla silindi", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<TradeDto>> GetByIdAsync(Guid tradeId)
+        {
+            var trade = await _context.Trades
+                .Include(t => t.User)
+                .Include(t => t.Asset)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == tradeId);
+
+            if (trade == null)
+                return new BaseResponse<TradeDto>("Trade tapılmadı", HttpStatusCode.NotFound);
+
+            var dto = new TradeDto
+            {
+                UserId = trade.UserId,
+                User = new UserDto
+                {
+                    Id = trade.User.Id,
+                    FullName = trade.User.FullName,
+                    Email = trade.User.Email
+                },
+                AssetId = trade.AssetId,
+                Asset = new AssetDto
+                {
+                    Id = trade.Asset.Id,
+                    Symbol = trade.Asset.Symbol,
+                    Name = trade.Asset.Name
+                },
+                Quantity = trade.Quantity,
+                Price = trade.Price,
+                TradeDate = trade.TradeDate,
+                Type = trade.Type,
+                ProfitLoss = trade.ProfitLoss,
+                Status = trade.Status
+            };
+
+            return new BaseResponse<TradeDto>(dto, "Trade məlumatı uğurla gətirildi", HttpStatusCode.OK);
+        }
+
+
+        public async Task<BaseResponse<List<TradeDto>>> GetAllAsync()
+        {
+            var trades = await _context.Trades
+                .Include(t => t.User)
+                .Include(t => t.Asset)
+                .AsNoTracking()
+                .Select(trade => new TradeDto
+                {
+                    UserId = trade.UserId,
+                    User = new UserDto
+                    {
+                        Id = trade.User.Id,
+                        FullName = trade.User.FullName,
+                        Email = trade.User.Email
+                    },
+                    AssetId = trade.AssetId,
+                    Asset = new AssetDto
+                    {
+                        Id = trade.Asset.Id,
+                        Symbol = trade.Asset.Symbol,
+                        Name = trade.Asset.Name
+                    },
+                    Quantity = trade.Quantity,
+                    Price = trade.Price,
+                    TradeDate = trade.TradeDate,
+                    Type = trade.Type,
+                    ProfitLoss = trade.ProfitLoss,
+                    Status = trade.Status
+                })
+                .ToListAsync();
+
+            return new BaseResponse<List<TradeDto>>(trades, "Trade siyahısı uğurla gətirildi", HttpStatusCode.OK);
         }
 
 
