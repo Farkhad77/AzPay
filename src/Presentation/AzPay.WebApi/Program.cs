@@ -13,6 +13,8 @@ using Hangfire.MemoryStorage;
 using AzPay.Persistence.Jobs;
 using AzPay.Application.Abstracts.Repositories;
 using AzPay.Persistence.Repositories;
+using AzPay.WebApi.Middlewares;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 
 
 
@@ -113,6 +115,11 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.Configuration = builder.Configuration.GetConnectionString("Redis");
+  
+});
 builder.Services.RegisterService();
 
 var app = builder.Build();
@@ -128,7 +135,9 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 
+
 app.UseAuthorization();
+app.UseMiddleware<TokenBlacklistMiddleware>();
 app.UseHangfireDashboard("/hangfire");
 using (var scope = app.Services.CreateScope())
 {
