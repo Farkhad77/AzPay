@@ -48,8 +48,7 @@ namespace AzPay.WebApi.Controllers
             }
         }
 
-        // GET: api/trades
-        [HttpGet]
+        [HttpGet("my")]
         [Authorize]
         public async Task<IActionResult> GetMyTrades()
         {
@@ -60,6 +59,7 @@ namespace AzPay.WebApi.Controllers
             var trades = await _tradeService.GetMyTradesAsync(userId);
             return Ok(trades);
         }
+
         [HttpPost("add-from-card")]
         [Authorize]
         public async Task<IActionResult> AddFromCard(AddFundsFromCardDto dto)
@@ -95,8 +95,7 @@ namespace AzPay.WebApi.Controllers
             var response = await _tradeService.GetByIdAsync(id);
             return StatusCode((int)response.StatusCode, response);
         }
-
-        [HttpGet]
+        [HttpGet("all")]
         [Authorize(Roles = "Admin,Moderator")]
         public async Task<IActionResult> GetAll()
         {
