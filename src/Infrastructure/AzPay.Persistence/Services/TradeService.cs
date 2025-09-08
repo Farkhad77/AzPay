@@ -47,7 +47,19 @@ namespace AzPay.Persistence.Services
 
             var asset = await _context.Assets.FirstOrDefaultAsync(a => a.Symbol == dto.Symbol);
             if (asset == null)
-                throw new Exception("Asset not found.");
+            {
+                // Əgər bazada yoxdur → yeni əlavə et
+                asset = new Asset
+                {
+                    Id = Guid.NewGuid(),
+                    Symbol = dto.Symbol.ToUpperInvariant(),
+                    Name = dto.Symbol.ToUpperInvariant(),// istəyirsən Alpha Vantage-dən "Name" də çəkə bilərsən
+                    Type = "Stock"
+                };
+
+                _context.Assets.Add(asset);
+                await _context.SaveChangesAsync();
+            }
 
             var price = await _priceService.GetPriceAsync(dto.Symbol);
 
