@@ -190,6 +190,49 @@ namespace AzPay.Persistence.Migrations
                     b.ToTable("Credits");
                 });
 
+            modelBuilder.Entity("AzPay.Domain.Entities.DepositAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("InterestRate")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("IsClosed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<decimal>("Principal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Term")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("DepositAccounts", (string)null);
+                });
+
             modelBuilder.Entity("AzPay.Domain.Entities.PortfolioAsset", b =>
                 {
                     b.Property<Guid>("Id")
@@ -308,6 +351,10 @@ namespace AzPay.Persistence.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -580,6 +627,15 @@ namespace AzPay.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("AzPay.Domain.Entities.DepositAccount", b =>
+                {
+                    b.HasOne("AzPay.Domain.Entities.User", null)
+                        .WithMany("DepositAccounts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AzPay.Domain.Entities.PortfolioAsset", b =>
                 {
                     b.HasOne("AzPay.Domain.Entities.Asset", "Asset")
@@ -723,6 +779,8 @@ namespace AzPay.Persistence.Migrations
                     b.Navigation("Cards");
 
                     b.Navigation("Credits");
+
+                    b.Navigation("DepositAccounts");
 
                     b.Navigation("PortfolioAssets");
 

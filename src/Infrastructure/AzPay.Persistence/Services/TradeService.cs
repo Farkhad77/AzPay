@@ -159,6 +159,7 @@ namespace AzPay.Persistence.Services
                 Type = TradeType.Sell,
                 Status = TradeStatus.Completed,
                 ProfitLoss = (price - trade.Price) * trade.Quantity
+                
             };
 
             // portfolio-dan çıxırıq

@@ -22,5 +22,6 @@ namespace AzPay.Domain.Entities
 
         public ICollection<Trade> Trades { get; set; } = new List<Trade>();
         public ICollection<PortfolioAsset> PortfolioAssets { get; set; } = new List<PortfolioAsset>();
+        public ICollection<DepositAccount> DepositAccounts { get; set; } = new List<DepositAccount>();
     }
 }
