@@ -24,28 +24,29 @@ namespace AzPay.WebApi.Controllers
             _tradeService = tradeService;
         }
 
-        // POST: api/trades
-        [HttpPost]
-        public async Task<IActionResult> ExecuteTrade([FromBody] TradeRequestDto dto)
+     
+        [HttpPost("buy")]
+        [Authorize]
+        public async Task<IActionResult> Buy([FromBody] TradeBuyRequestDto dto)
         {
-            // Token-dan userId almaq
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier); // token-dən userId
             if (string.IsNullOrEmpty(userId))
-                return Unauthorized("User not found in token.");
+                return Unauthorized();
 
-            try
-            {
-                var result = await _tradeService.ExecuteTradeAsync(userId, dto);
+            var result = await _tradeService.BuyTradeAsync(userId, dto);
+            return Ok(result);
+        }
 
-                if (result.Status == TradeStatus.Failed)
-                    return BadRequest(new { message = "Trade failed (balance or portfolio issue)." });
+        [HttpPost("sell")]
+        [Authorize]
+        public async Task<IActionResult> Sell([FromBody] TradeSellRequestDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier); // token-dən userId
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
 
-                return Ok(result);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = ex.Message });
-            }
+            var result = await _tradeService.SellTradeAsync(userId, dto);
+            return Ok(result);
         }
 
         [HttpGet("my")]
