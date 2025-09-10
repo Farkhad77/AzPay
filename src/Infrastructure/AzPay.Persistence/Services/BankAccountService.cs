@@ -1,4 +1,5 @@
-﻿using AzPay.Application.Abstracts.Services;
+﻿using AzPay.Application.Abstracts.Repositories;
+using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.BankAccountDTOs;
 using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
@@ -21,21 +22,26 @@ namespace AzPay.Persistence.Services
 {
     public class BankAccountService : IBankAccountService
     {
-        private readonly AzPayDbContext _context;
+        private readonly IRepository<BankAccount> _bankAccountRepository;
+        private readonly IRepository<Domain.Entities.Transaction> _transactionRepository;
+        private readonly IRepository<Card> _cardRepository;
         private readonly IbanGenerator _ibanGenerator;
 
-        public BankAccountService(AzPayDbContext context)
+        public BankAccountService(
+            IRepository<BankAccount> bankAccountRepository,
+            IRepository<Domain.Entities.Transaction> transactionRepository,
+            IRepository<Card> cardRepository
+        )
         {
-            _context = context;
+            _bankAccountRepository = bankAccountRepository;
+            _transactionRepository = transactionRepository;
+            _cardRepository = cardRepository;
             _ibanGenerator = new IbanGenerator();
         }
 
-        public async Task<BankAccount> CreateAsync(BankAccountCreateDto dto)
+        public async Task<BaseResponse<BankAccountDto>> CreateAsync(BankAccountCreateDto dto)
         {
-            // GUID-dən 20 simvol çıxarırıq (unikaldır)
             string randomAccountNumber = Guid.NewGuid().ToString("N").Substring(0, 20);
-
-            // IBAN yaradılır
             string iban = _ibanGenerator.GenerateIban(randomAccountNumber);
 
             var account = new BankAccount
@@ -43,75 +49,76 @@ namespace AzPay.Persistence.Services
                 UserId = dto.UserId,
                 IBAN = iban,
                 CreatedAt = DateTime.UtcNow,
-                Balance = 0 // Yeni hesab üçün balans sıfırdır
+                Balance = 0,
+                Status = BankAccountStatus.Active
             };
 
-            _context.BankAccounts.Add(account);
-            await _context.SaveChangesAsync();
+            await _bankAccountRepository.AddAsync(account);
+            await _bankAccountRepository.SaveChangeAsync();
 
-            return account;
-        }
-        public async Task<bool> DeleteAsync(BankAccountDeleteDto dto)
-        {
-            var account = await _context.BankAccounts.FindAsync(dto.Id);
-            if (account == null)
+            var accountDto = new BankAccountDto
             {
-                return false; // tapılmadı
-            }
+                Id = account.Id,
+                IBAN = account.IBAN,
+                UserId = account.UserId,
+                CreatedAt = account.CreatedAt,
+                Balance = account.Balance
+            };
 
-            _context.BankAccounts.Remove(account);
-            await _context.SaveChangesAsync();
-
-            return true; // uğurla silindi
+            return new BaseResponse<BankAccountDto>(accountDto, "Bank account created successfully", HttpStatusCode.Created);
         }
+
+        public async Task<BaseResponse<bool>> DeleteAsync(BankAccountDeleteDto dto)
+        {
+            var account = await _bankAccountRepository.GetByIdAsync(dto.Id);
+            if (account == null)
+                return new BaseResponse<bool>("Bank account not found", HttpStatusCode.NotFound);
+
+            _bankAccountRepository.Delete(account);
+            await _bankAccountRepository.SaveChangeAsync();
+
+            return new BaseResponse<bool>(true, "Bank account deleted successfully", HttpStatusCode.OK);
+        }
+
         public async Task<BaseResponse<List<BankAccountDto>>> GetAllAsync()
         {
-            var accounts = await _context.BankAccounts
-                .Select(b => new BankAccount
-                {
-                    Id = b.Id,
-                    IBAN = b.IBAN,
-                    UserId = b.UserId,
-                    CreatedAt = b.CreatedAt,
-                    Balance = b.Balance
-                })
-                .ToListAsync();
-
-            if (accounts == null || !accounts.Any())
-            {
-                return new BaseResponse<List<BankAccountDto>>("No bank accounts found", false, HttpStatusCode.NotFound);
-            }
-
-            return new BaseResponse<List<BankAccountDto>>( accounts, HttpStatusCode.OK);
-        }
-        public async Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id)
-        {
-            var account = await _context.BankAccounts
-                .Where(b => b.Id == id)
+            var accounts = await _bankAccountRepository.GetAll()
                 .Select(b => new BankAccountDto
                 {
                     Id = b.Id,
                     IBAN = b.IBAN,
                     UserId = b.UserId,
                     CreatedAt = b.CreatedAt,
-                    Balance = b.Balance 
-                })
-                .FirstOrDefaultAsync();
+                    Balance = b.Balance
+                }).ToListAsync();
+
+            if (!accounts.Any())
+                return new BaseResponse<List<BankAccountDto>>("No bank accounts found", HttpStatusCode.NotFound);
+
+            return new BaseResponse<List<BankAccountDto>>(accounts, "Bank accounts retrieved successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id)
+        {
+            var account = await _bankAccountRepository.GetByFiltered(b => b.Id == id)
+                .Select(b => new BankAccountDto
+                {
+                    Id = b.Id,
+                    IBAN = b.IBAN,
+                    UserId = b.UserId,
+                    CreatedAt = b.CreatedAt,
+                    Balance = b.Balance
+                }).FirstOrDefaultAsync();
 
             if (account == null)
-            {
-                return new BaseResponse<BankAccountDto>("Bank account not found", false, HttpStatusCode.NotFound);
-            }
+                return new BaseResponse<BankAccountDto>("Bank account not found", HttpStatusCode.NotFound);
 
             return new BaseResponse<BankAccountDto>(account, "Bank account retrieved successfully", HttpStatusCode.OK);
         }
-        public async Task<BaseResponse<IEnumerable<BankAccountDto>>> GetByUserIdAsync(string userId)
-        {
-            if (string.IsNullOrWhiteSpace(userId))
-                return new BaseResponse<IEnumerable<BankAccountDto>>("UserId is required", false, HttpStatusCode.BadRequest);
 
-            var accounts = await _context.BankAccounts
-                .Where(b => b.UserId == userId)
+        public async Task<BaseResponse<List<BankAccountDto>>> GetByUserIdAsync(string userId)
+        {
+            var accounts = await _bankAccountRepository.GetByFiltered(b => b.UserId == userId)
                 .Select(b => new BankAccountDto
                 {
                     Id = b.Id,
@@ -119,51 +126,62 @@ namespace AzPay.Persistence.Services
                     UserId = b.UserId,
                     CreatedAt = b.CreatedAt,
                     Balance = b.Balance
-                })
-                .ToListAsync();
+                }).ToListAsync();
 
             if (!accounts.Any())
-                return new BaseResponse<IEnumerable<BankAccountDto>>("No bank accounts found for this user", false, HttpStatusCode.NotFound);
+                return new BaseResponse<List<BankAccountDto>>("No bank accounts found for this user", HttpStatusCode.NotFound);
 
-            return new BaseResponse<IEnumerable<BankAccountDto>>(accounts, "Bank accounts retrieved successfully", HttpStatusCode.OK);
+            return new BaseResponse<List<BankAccountDto>>(accounts, "Bank accounts retrieved successfully", HttpStatusCode.OK);
         }
 
         public async Task<BaseResponse<string>> WithdrawAsync(string userId, BankAccountWithdrawDto dto)
         {
-            var account = await _context.BankAccounts
-                .FirstOrDefaultAsync(b => b.Id == dto.BankAccountId && b.UserId == userId);
+            var account = await _bankAccountRepository.GetByFiltered(b => b.Id == dto.BankAccountId && b.UserId == userId)
+                .FirstOrDefaultAsync();
 
             if (account == null)
-                return new BaseResponse<string>("Bank account not found", false, HttpStatusCode.NotFound);
+                return new BaseResponse<string>("Bank account not found", HttpStatusCode.NotFound);
 
-            // 🔒 Frozen yoxlanışı
-            var frozenCheck = CheckIfAccountFrozen(account);
-            if (frozenCheck != null)
-                return frozenCheck;
+            if (account.Status == BankAccountStatus.Frozen)
+                return new BaseResponse<string>("This bank account is frozen.", HttpStatusCode.Forbidden);
 
             if (dto.Amount <= 0)
-                return new BaseResponse<string>("Withdrawal amount must be greater than zero", false, HttpStatusCode.BadRequest);
+                return new BaseResponse<string>("Withdrawal amount must be greater than zero", HttpStatusCode.BadRequest);
 
             if (account.Balance < dto.Amount)
-                return new BaseResponse<string>("Insufficient funds", false, HttpStatusCode.BadRequest);
+                return new BaseResponse<string>("Insufficient funds", HttpStatusCode.BadRequest);
 
             account.Balance -= dto.Amount;
-            await _context.SaveChangesAsync();
+            _bankAccountRepository.Update(account);
+            await _bankAccountRepository.SaveChangeAsync();
 
-            return new BaseResponse<string>($"Withdrawal of {dto.Amount:C} successful", HttpStatusCode.OK);
+            // Transaction log
+            var transaction = new Domain.Entities.Transaction
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                Amount = dto.Amount,
+                Type = Domain.Enums.TransactionType.Withdraw,
+                FromAccountId = account.Id,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _transactionRepository.AddAsync(transaction);
+            await _transactionRepository.SaveChangeAsync();
+
+            return new BaseResponse<string>("Withdrawal successful", HttpStatusCode.OK);
         }
+
         public async Task<BaseResponse<string>> OrderCardAsync(BankAccountOrderCardDto dto, string userId)
         {
-            var account = await _context.BankAccounts
-                .FirstOrDefaultAsync(x => x.Id == dto.BankAccountId && x.UserId == userId);
+            var account = await _bankAccountRepository.GetByFiltered(b => b.Id == dto.BankAccountId && b.UserId == userId)
+                .FirstOrDefaultAsync();
 
             if (account == null)
-                return new BaseResponse<string>("Bank account not found or not yours", false, HttpStatusCode.Forbidden);
+                return new BaseResponse<string>("Bank account not found or not yours", HttpStatusCode.Forbidden);
 
-            // 🔒 Frozen yoxlanışı
-            var frozenCheck = CheckIfAccountFrozen(account);
-            if (frozenCheck != null)
-                return frozenCheck;
+            if (account.Status == BankAccountStatus.Frozen)
+                return new BaseResponse<string>("This bank account is frozen.", HttpStatusCode.Forbidden);
 
             string cardNumber = CardNumberGenerator.GenerateVisaCardNumber();
 
@@ -179,37 +197,15 @@ namespace AzPay.Persistence.Services
                 PinCode = PinHelper.HashPin(dto.PinCode)
             };
 
-            _context.Cards.Add(card);
-            await _context.SaveChangesAsync();
+            await _cardRepository.AddAsync(card);
+            await _cardRepository.SaveChangeAsync();
 
-            return new BaseResponse<string>(
-                data: card.Id.ToString(),
-                message: "Card order created. Waiting for approval",
-                statusCode: HttpStatusCode.Created
-            );
-        }
-        private string GenerateCVV()
-        {
-            var random = new Random();
-            return random.Next(100, 999).ToString(); // 3 rəqəmli CVV
-        }
-        private BaseResponse<string>? CheckIfAccountFrozen(BankAccount account)
-        {
-            if (account.Status == BankAccountStatus.Frozen)
-            {
-                return new BaseResponse<string>(
-                    "This bank account is frozen. Operation is not allowed.",
-                    false,
-                    HttpStatusCode.Forbidden
-                );
-            }
-
-            return null; // frozen deyil, davam etmək olar
+            return new BaseResponse<string>( "Card order created. Waiting for approval",  HttpStatusCode.Created);
         }
 
         public async Task<BaseResponse<string>> ApproveCardAsync(BankAccountApproveCardDto dto)
         {
-            var card = await _context.Cards.FirstOrDefaultAsync(c => c.Id == dto.CardId);
+            var card = await _cardRepository.GetByIdAsync(dto.CardId);
 
             if (card == null)
                 return new BaseResponse<string>("Card not found", HttpStatusCode.NotFound);
@@ -218,13 +214,15 @@ namespace AzPay.Persistence.Services
                 return new BaseResponse<string>("Card is already processed", HttpStatusCode.BadRequest);
 
             card.Status = dto.Status;
-            await _context.SaveChangesAsync();
+            _cardRepository.Update(card);
+            await _cardRepository.SaveChangeAsync();
 
             return new BaseResponse<string>("Card approved successfully", HttpStatusCode.OK);
         }
+
         public async Task<BaseResponse<string>> FreezeBankAccountAsync(Guid accountId)
         {
-            var account = await _context.BankAccounts.FirstOrDefaultAsync(a => a.Id == accountId);
+            var account = await _bankAccountRepository.GetByIdAsync(accountId);
             if (account == null)
                 return new BaseResponse<string>("Bank account not found", HttpStatusCode.NotFound);
 
@@ -232,13 +230,15 @@ namespace AzPay.Persistence.Services
                 return new BaseResponse<string>("Account is already frozen", HttpStatusCode.BadRequest);
 
             account.Status = BankAccountStatus.Frozen;
-            await _context.SaveChangesAsync();
+            _bankAccountRepository.Update(account);
+            await _bankAccountRepository.SaveChangeAsync();
 
             return new BaseResponse<string>("Bank account frozen successfully", HttpStatusCode.OK);
         }
+
         public async Task<BaseResponse<string>> UnfreezeBankAccountAsync(Guid accountId)
         {
-            var account = await _context.BankAccounts.FirstOrDefaultAsync(a => a.Id == accountId);
+            var account = await _bankAccountRepository.GetByIdAsync(accountId);
             if (account == null)
                 return new BaseResponse<string>("Bank account not found", HttpStatusCode.NotFound);
 
@@ -246,46 +246,45 @@ namespace AzPay.Persistence.Services
                 return new BaseResponse<string>("Account is already active", HttpStatusCode.BadRequest);
 
             account.Status = BankAccountStatus.Active;
-            await _context.SaveChangesAsync();
+            _bankAccountRepository.Update(account);
+            await _bankAccountRepository.SaveChangeAsync();
 
-            return new BaseResponse<string>("Bank account unfrozen successfully", HttpStatusCode.OK);
+            return new BaseResponse<string>("Bank account unfrozen successfully",  HttpStatusCode.OK);
         }
+
         public async Task<BaseResponse<List<TransactionDto>>> ViewOwnTransactionAsync(string userId)
         {
-            // istifadəçinin bank account-larını tap
-            var accounts = await _context.BankAccounts
-                .Where(a => a.UserId == userId)
-                .Select(a => a.Id)
-                .ToListAsync();
+            var accountIds = await _bankAccountRepository.GetByFiltered(a => a.UserId == userId)
+                .Select(a => a.Id).ToListAsync();
 
-            if (!accounts.Any())
+            if (!accountIds.Any())
                 return new BaseResponse<List<TransactionDto>>(new List<TransactionDto>(), "No accounts found", HttpStatusCode.NotFound);
 
-            // əməliyyatları gətir
-            var transactions = await _context.Transactions
-                .Where(t => accounts.Contains((Guid)t.FromAccountId) || (t.ToAccountId != null && accounts.Contains(t.ToAccountId.Value)))
+            var transactions = await _transactionRepository.GetByFiltered(t =>
+                accountIds.Contains((Guid)t.FromAccountId) ||
+                (t.ToAccountId != null && accountIds.Contains(t.ToAccountId.Value)))
                 .OrderByDescending(t => t.CreatedAt)
                 .Select(t => new TransactionDto
                 {
                     Id = t.Id,
                     Amount = t.Amount,
-                    Type = t.Type, // TransactionType enum
+                    Type = t.Type,
                     CreatedAt = t.CreatedAt,
-                    FromAccountId = (Guid)t.FromAccountId,
+                    FromAccountId = t.FromAccountId,
                     ToAccountId = t.ToAccountId,
                     Description = t.Description
-                })
-                .ToListAsync();
+                }).ToListAsync();
 
             return new BaseResponse<List<TransactionDto>>(transactions, "Transactions fetched successfully", HttpStatusCode.OK);
         }
+      
+      
         public async Task<BaseResponse<List<BankAccountDto>>> GetMyBankAccountsAsync(string userId)
         {
             if (string.IsNullOrWhiteSpace(userId))
-                return new BaseResponse<List<BankAccountDto>>("UserId is required", false, HttpStatusCode.BadRequest);
+                return new BaseResponse<List<BankAccountDto>>("UserId is required", HttpStatusCode.BadRequest);
 
-            var accounts = await _context.BankAccounts
-                .Where(b => b.UserId == userId)
+            var accounts = await _bankAccountRepository.GetByFiltered(b => b.UserId == userId)
                 .Select(b => new BankAccountDto
                 {
                     Id = b.Id,
@@ -297,11 +296,19 @@ namespace AzPay.Persistence.Services
                 .ToListAsync();
 
             if (!accounts.Any())
-                return new BaseResponse<List<BankAccountDto>>("No bank accounts found for this user", false, HttpStatusCode.NotFound);
+                return new BaseResponse<List<BankAccountDto>>("No bank accounts found for this user", HttpStatusCode.NotFound);
 
             return new BaseResponse<List<BankAccountDto>>(accounts, "Bank accounts retrieved successfully", HttpStatusCode.OK);
         }
 
+
+        private string GenerateCVV()
+        {
+            var random = new Random();
+            return random.Next(100, 999).ToString();
+        }
     }
+
+
 
 }

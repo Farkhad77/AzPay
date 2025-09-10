@@ -1,4 +1,5 @@
-﻿using AzPay.Application.Abstracts.Services;
+﻿using AzPay.Application.Abstracts.Repositories;
+using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
 using AzPay.Application.Shared.Helpers;
@@ -10,6 +11,7 @@ using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -20,27 +22,39 @@ namespace AzPay.Persistence.Services
     public class TransactionService : ITransactionService
     {
         private readonly AzPayDbContext _context;
-       
+        private readonly IRepository<Transaction> _transactionRepository;
+        private readonly IRepository<BankAccount> _bankAccountRepository;
+        private readonly IRepository<Card> _cardRepository;
         private readonly IOtpService _otpService;
         private readonly IDatabase _redis;
 
-        public TransactionService(AzPayDbContext context, IOtpService otpService, IConnectionMultiplexer redis)
+        public TransactionService(AzPayDbContext context, IOtpService otpService, IConnectionMultiplexer redis,IRepository<Transaction> transactionRepository,
+        IRepository<BankAccount> bankAccountRepository,
+        IRepository<Card> cardRepository)
         {
             _context = context;
             _otpService = otpService;
             _redis = redis.GetDatabase();
+            _transactionRepository = transactionRepository;
+            _bankAccountRepository = bankAccountRepository;
+            _cardRepository = cardRepository;
         }
 
         public async Task<BaseResponse<List<TransactionDto>>> GetAllAsync()
         {
-            var transactions = await _context.Transactions
-                .Include(t => t.FromAccount)
-                .Include(t => t.ToAccount)
-                .Include(t => t.FromCard)
-                .Include(t => t.ToCard)
+            var transactions = await _transactionRepository
+                .GetAllFiltered(
+                    include: new Expression<Func<Transaction, object>>[]
+                    {
+                t => t.FromAccount,
+                t => t.ToAccount,
+                t => t.FromCard,
+                t => t.ToCard
+                    }
+                )
                 .ToListAsync();
 
-            var transactionDtos = transactions.Select(t => new TransactionDto
+            var dtoList = transactions.Select(t => new TransactionDto
             {
                 Id = t.Id,
                 Amount = t.Amount,
@@ -53,16 +67,23 @@ namespace AzPay.Persistence.Services
                 Description = t.Description
             }).ToList();
 
-            return new BaseResponse<List<TransactionDto>>("Transactions:",transactionDtos, HttpStatusCode.OK);
+            return new BaseResponse<List<TransactionDto>>("Transactions:", dtoList, HttpStatusCode.OK);
         }
+
         public async Task<BaseResponse<TransactionDto>> GetByIdAsync(Guid id)
         {
-            var transaction = await _context.Transactions
-                .Include(t => t.FromAccount)
-                .Include(t => t.ToAccount)
-                .Include(t => t.FromCard)
-                .Include(t => t.ToCard)
-                .FirstOrDefaultAsync(t => t.Id == id);
+            var transaction = await _transactionRepository
+                .GetByFiltered(
+                    predicate: t => t.Id == id,
+                    include: new Expression<Func<Transaction, object>>[]
+                    {
+                t => t.FromAccount,
+                t => t.ToAccount,
+                t => t.FromCard,
+                t => t.ToCard
+                    }
+                )
+                .FirstOrDefaultAsync();
 
             if (transaction == null)
                 return new BaseResponse<TransactionDto>("Transaction not found", HttpStatusCode.NotFound);
@@ -82,14 +103,20 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<TransactionDto>("Transaction:", dto, HttpStatusCode.OK);
         }
+
         public async Task<BaseResponse<List<TransactionDto>>> GetByCardIdAsync(Guid cardId)
         {
-            var transactions = await _context.Transactions
-                .Where(t => t.FromCardId == cardId || t.ToCardId == cardId)
-                .Include(t => t.FromAccount)
-                .Include(t => t.ToAccount)
-                .Include(t => t.FromCard)
-                .Include(t => t.ToCard)
+            var transactions = await _transactionRepository
+                .GetByFiltered(
+                    predicate: t => t.FromCardId == cardId || t.ToCardId == cardId,
+                    include: new Expression<Func<Transaction, object>>[]
+                    {
+                    t => t.FromAccount,
+                    t => t.ToAccount,
+                    t => t.FromCard,
+                    t => t.ToCard
+                    }
+                )
                 .ToListAsync();
 
             if (!transactions.Any())
@@ -112,18 +139,24 @@ namespace AzPay.Persistence.Services
         }
         public async Task<BaseResponse<List<TransactionDto>>> GetMyTransactionsByCardIdAsync(Guid cardId, string userId)
         {
-            // Əvvəl kartı yoxlayaq - bu userə məxsusdurmu?
-            var card = await _context.Cards.FirstOrDefaultAsync(c => c.Id == cardId && c.UserId == userId);
+            var card = await _cardRepository
+                .GetByFiltered(c => c.Id == cardId && c.UserId == userId)
+                .FirstOrDefaultAsync();
 
             if (card == null)
                 return new BaseResponse<List<TransactionDto>>("Card not found or not owned by the user", HttpStatusCode.Forbidden);
 
-            var transactions = await _context.Transactions
-                .Where(t => t.FromCardId == cardId || t.ToCardId == cardId)
-                .Include(t => t.FromAccount)
-                .Include(t => t.ToAccount)
-                .Include(t => t.FromCard)
-                .Include(t => t.ToCard)
+            var transactions = await _transactionRepository
+                .GetByFiltered(
+                    predicate: t => t.FromCardId == cardId || t.ToCardId == cardId,
+                    include: new Expression<Func<Transaction, object>>[]
+                    {
+                    t => t.FromAccount,
+                    t => t.ToAccount,
+                    t => t.FromCard,
+                    t => t.ToCard
+                    }
+                )
                 .ToListAsync();
 
             if (!transactions.Any())
@@ -146,8 +179,8 @@ namespace AzPay.Persistence.Services
         }
         public async Task<BaseResponse<List<TransactionDto>>> GetByAccountIdAsync(Guid accountId)
         {
-            var transactions = await _context.Transactions
-                .Where(t => t.FromAccountId == accountId || t.ToAccountId == accountId)
+            var transactions = await _transactionRepository
+                .GetByFiltered(t => t.FromAccountId == accountId || t.ToAccountId == accountId)
                 .Select(t => new TransactionDto
                 {
                     Id = t.Id,
@@ -169,19 +202,15 @@ namespace AzPay.Persistence.Services
         }
         public async Task<BaseResponse<List<TransactionDto>>> GetMyTransactionsByAccountIdAsync(Guid accountId, string userId)
         {
-            // Accountun bu user-a aid olub olmadığını yoxla
-            var account = await _context.BankAccounts
-                .FirstOrDefaultAsync(a => a.Id == accountId && a.UserId == userId);
+            var account = await _bankAccountRepository
+                .GetByFiltered(a => a.Id == accountId && a.UserId == userId)
+                .FirstOrDefaultAsync();
 
             if (account == null)
-                return new BaseResponse<List<TransactionDto>>(
-                    "Account not found or not owned by the user",
-                    HttpStatusCode.Forbidden
-                );
+                return new BaseResponse<List<TransactionDto>>("Account not found or not owned by the user", HttpStatusCode.Forbidden);
 
-            // Transaction-ları seç
-            var transactions = await _context.Transactions
-                .Where(t => t.FromAccountId == accountId || t.ToAccountId == accountId)
+            var transactions = await _transactionRepository
+                .GetByFiltered(t => t.FromAccountId == accountId || t.ToAccountId == accountId)
                 .Select(t => new TransactionDto
                 {
                     Id = t.Id,
@@ -197,27 +226,24 @@ namespace AzPay.Persistence.Services
                 .ToListAsync();
 
             if (!transactions.Any())
-                return new BaseResponse<List<TransactionDto>>(
-                    "No transactions found for this account",
-                    HttpStatusCode.NotFound
-                );
+                return new BaseResponse<List<TransactionDto>>("No transactions found for this account", HttpStatusCode.NotFound);
 
             return new BaseResponse<List<TransactionDto>>("Transactions of this Bank Account:", transactions, HttpStatusCode.OK);
         }
+
         public async Task<BaseResponse<List<TransactionDto>>> GetTransactionsByUserIdAsync(string userId)
         {
-            // User-a aid olan account-ları tap
-            var accountIds = await _context.BankAccounts
-                .Where(a => a.UserId == userId)
+            var accountIds = await _bankAccountRepository
+                .GetByFiltered(a => a.UserId == userId)
                 .Select(a => a.Id)
                 .ToListAsync();
 
             if (!accountIds.Any())
                 return new BaseResponse<List<TransactionDto>>("User has no accounts", HttpStatusCode.NotFound);
 
-            // Bu account-lara aid transaction-ları al
-            var transactions = await _context.Transactions
-                .Where(t => accountIds.Contains((Guid)t.FromAccountId) || accountIds.Contains((Guid)t.ToAccountId))
+            var transactions = await _transactionRepository
+                .GetByFiltered(t =>
+                    accountIds.Contains((Guid)t.FromAccountId) || accountIds.Contains((Guid)t.ToAccountId))
                 .Select(t => new TransactionDto
                 {
                     Id = t.Id,

@@ -1,93 +1,29 @@
-﻿using AzPay.Application.Abstracts.Services;
+﻿using AzPay.Application.Abstracts.Repositories;
+using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.CreditDTOs;
+using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
 using AzPay.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace AzPay.Persistence.Services
 {
-    public class CreditService: ICreditService
+    public class CreditService : ICreditService
     {
-        private readonly AzPayDbContext _context;
+        private readonly IRepository<Credit> _creditRepository;
 
-        public CreditService(AzPayDbContext context)
+        public CreditService(IRepository<Credit> creditRepository)
         {
-            _context = context;
+            _creditRepository = creditRepository;
         }
 
-        public async Task<bool> DeleteAsync(Guid id)
-        {
-            var credit = await _context.Credits.FindAsync(id);
-            if (credit is null)
-                return false;
-
-            _context.Credits.Remove(credit);
-            await _context.SaveChangesAsync();
-            return true;
-        }
-        public async Task<bool> UpdateAsync(CreditUpdateDto dto)
-        {
-            var credit = await _context.Credits.FindAsync(dto.Id);
-            if (credit is null)
-                return false;
-
-            credit.TotalAmount = dto.TotalAmount;
-            credit.PayableAmount = dto.PayableAmount;
-
-            _context.Credits.Update(credit);
-            await _context.SaveChangesAsync();
-
-            return true;
-        }
-        public async Task<List<CreditDto>> GetAllAsync()
-        {
-            return await _context.Credits
-                .Select(c => new CreditDto
-                {
-                    Id = c.Id,
-                    UserId = c.UserId,
-                    IssuedAtUtc = c.IssuedAtUtc,
-                    TotalAmount = c.TotalAmount,
-                    PayableAmount = c.PayableAmount
-                })
-                .ToListAsync();
-        }
-
-        public async Task<CreditDto> GetByIdAsync(Guid id)
-        {
-            var credit = await _context.Credits.FindAsync(id);
-            if (credit == null) return null;
-
-            return new CreditDto
-            {
-                Id = credit.Id,
-                UserId = credit.UserId,
-                IssuedAtUtc = credit.IssuedAtUtc,
-                TotalAmount = credit.TotalAmount,
-                PayableAmount = credit.PayableAmount
-            };
-        }
-
-        public async Task<List<CreditDto>> GetByUserIdAsync(string userId)
-        {
-            return await _context.Credits
-                .Where(c => c.UserId == userId)
-                .Select(c => new CreditDto
-                {
-                    Id = c.Id,
-                    UserId = c.UserId,
-                    IssuedAtUtc = c.IssuedAtUtc,
-                    TotalAmount = c.TotalAmount,
-                    PayableAmount = c.PayableAmount
-                })
-                .ToListAsync();
-        }
-        public async Task<Credit> CreateAsync(CreditCreateDto dto)
+        public async Task<BaseResponse<Credit>> CreateAsync(CreditCreateDto dto)
         {
             var credit = new Credit
             {
@@ -99,9 +35,92 @@ namespace AzPay.Persistence.Services
                 LastInterestAppliedDate = DateTime.UtcNow.Date
             };
 
-            _context.Credits.Add(credit);
-            await _context.SaveChangesAsync();
-            return credit;
+            await _creditRepository.AddAsync(credit);
+            await _creditRepository.SaveChangeAsync();
+
+            return new BaseResponse<Credit>(credit, "Credit created successfully", HttpStatusCode.Created);
+        }
+
+        public async Task<BaseResponse<bool>> DeleteAsync(Guid id)
+        {
+            var credit = await _creditRepository.GetByIdAsync(id);
+            if (credit == null)
+                return new BaseResponse<bool>("Credit not found", HttpStatusCode.NotFound);
+
+            _creditRepository.Delete(credit);
+            await _creditRepository.SaveChangeAsync();
+
+            return new BaseResponse<bool>(true, "Credit deleted successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<bool>> UpdateAsync(CreditUpdateDto dto)
+        {
+            var credit = await _creditRepository.GetByIdAsync(dto.Id);
+            if (credit == null)
+                return new BaseResponse<bool>("Credit not found", HttpStatusCode.NotFound);
+
+            credit.TotalAmount = dto.TotalAmount;
+            credit.PayableAmount = dto.PayableAmount;
+
+            _creditRepository.Update(credit);
+            await _creditRepository.SaveChangeAsync();
+
+            return new BaseResponse<bool>(true, "Credit updated successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<List<CreditDto>>> GetAllAsync()
+        {
+            var credits = await _creditRepository.GetAll()
+                .Select(c => new CreditDto
+                {
+                    Id = c.Id,
+                    UserId = c.UserId,
+                    IssuedAtUtc = c.IssuedAtUtc,
+                    TotalAmount = c.TotalAmount,
+                    PayableAmount = c.PayableAmount
+                }).ToListAsync();
+
+            if (!credits.Any())
+                return new BaseResponse<List<CreditDto>>("No credits found", HttpStatusCode.NotFound);
+
+            return new BaseResponse<List<CreditDto>>(credits, "Credits retrieved successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<CreditDto>> GetByIdAsync(Guid id)
+        {
+            var credit = await _creditRepository.GetByIdAsync(id);
+            if (credit == null)
+                return new BaseResponse<CreditDto>("Credit not found", HttpStatusCode.NotFound);
+
+            var creditDto = new CreditDto
+            {
+                Id = credit.Id,
+                UserId = credit.UserId,
+                IssuedAtUtc = credit.IssuedAtUtc,
+                TotalAmount = credit.TotalAmount,
+                PayableAmount = credit.PayableAmount
+            };
+
+            return new BaseResponse<CreditDto>(creditDto, "Credit retrieved successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<List<CreditDto>>> GetByUserIdAsync(string userId)
+        {
+            var credits = await _creditRepository.GetByFiltered(c => c.UserId == userId)
+                .Select(c => new CreditDto
+                {
+                    Id = c.Id,
+                    UserId = c.UserId,
+                    IssuedAtUtc = c.IssuedAtUtc,
+                    TotalAmount = c.TotalAmount,
+                    PayableAmount = c.PayableAmount
+                }).ToListAsync();
+
+            if (!credits.Any())
+                return new BaseResponse<List<CreditDto>>("No credits found for this user", HttpStatusCode.NotFound);
+
+            return new BaseResponse<List<CreditDto>>(credits, "User credits retrieved successfully", HttpStatusCode.OK);
         }
     }
+
 }

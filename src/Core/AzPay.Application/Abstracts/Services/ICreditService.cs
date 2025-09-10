@@ -1,4 +1,6 @@
-﻿using AzPay.Application.DTOs.CreditDTOs;
+﻿using AzPay.Application.Abstracts.Repositories;
+using AzPay.Application.DTOs.CreditDTOs;
+using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -10,11 +12,11 @@ namespace AzPay.Application.Abstracts.Services
 {
     public interface ICreditService
     {
-        Task<bool> DeleteAsync(Guid id);
-        Task<bool> UpdateAsync(CreditUpdateDto dto);
-        Task<List<CreditDto>> GetAllAsync();
-        Task<CreditDto> GetByIdAsync(Guid id);
-        Task<List<CreditDto>> GetByUserIdAsync(string userId);
-        Task<Credit> CreateAsync(CreditCreateDto dto);
+        Task<BaseResponse<Credit>> CreateAsync(CreditCreateDto dto);
+        Task<BaseResponse<bool>> DeleteAsync(Guid id);
+        Task<BaseResponse<bool>> UpdateAsync(CreditUpdateDto dto);
+        Task<BaseResponse<List<CreditDto>>> GetAllAsync();
+        Task<BaseResponse<CreditDto>> GetByIdAsync(Guid id);
+        Task<BaseResponse<List<CreditDto>>> GetByUserIdAsync(string userId);
     }
 }
