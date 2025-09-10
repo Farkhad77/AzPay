@@ -12,11 +12,11 @@ namespace AzPay.Application.Abstracts.Services
 {
     public interface IBankAccountService
     {
-        Task<BankAccount> CreateAsync(BankAccountCreateDto dto);
-        Task<bool> DeleteAsync(BankAccountDeleteDto dto);
+        Task<BaseResponse<BankAccountDto>> CreateAsync(BankAccountCreateDto dto);
+        Task<BaseResponse<bool>> DeleteAsync(BankAccountDeleteDto dto);
         Task<BaseResponse<List<BankAccountDto>>> GetAllAsync();
         Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id);
-        Task<BaseResponse<IEnumerable<BankAccountDto>>> GetByUserIdAsync(string userId);
+        Task<BaseResponse<List<BankAccountDto>>> GetByUserIdAsync(string userId);
         Task<BaseResponse<string>> WithdrawAsync(string userId, BankAccountWithdrawDto dto);
         Task<BaseResponse<string>> OrderCardAsync(BankAccountOrderCardDto dto, string userId);
         Task<BaseResponse<string>> ApproveCardAsync(BankAccountApproveCardDto dto);
