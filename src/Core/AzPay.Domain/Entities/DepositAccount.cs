@@ -16,6 +16,7 @@ namespace AzPay.Domain.Entities
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         public bool IsClosed { get; set; } = false;  // müddət bitəndə bağlanır
+        public decimal ExpectedInterest { get; set; }
     }
 
 }

@@ -96,7 +96,7 @@ namespace AzPay.Application.Shared
         }
         public static class Transaction
         {
-            public const string Create = "Transaction.Create";       
+            public const string Create = "Transaction.Create";
             public const string GetAll = "Transaction.GetAll";//ok
             public const string GetById = "Transaction.GetById";//ok
             public const string GetByCardId = "Transaction.GetByCardId";//ok
@@ -162,15 +162,33 @@ namespace AzPay.Application.Shared
             public const string GetMyTrades = "Trade.GetMyTrades";
             public const string GetAllTrades = "Trade.GetAllTrades";
             public const string GetTradeById = "Trade.GetTradeById";
+            public const string Delete = "Trade.Delete";
             public static List<string> All = new()
             {
                 GetMyTrades,
                 GetAllTrades,
                 GetTradeById,
+                Delete
             };
 
         }
+        public static class DepositAccount
+        {
+            public const string CreateDeposit = "DepositAccount.CreateDeposit";
+            public const string WithdrawDeposit = "DepositAccount.WithdrawDeposit";
+            public const string GetAllDeposits = "DepositAccount.GetAllDeposits";
+            public const string GetDepositById = "DepositAccount.GetDepositById";
+            public const string GetDepositsByUserId = "DepositAccount.GetDepositsByUserId";
+            public static List<string> All = new()
+            {
+                CreateDeposit,
+                WithdrawDeposit,
+                GetAllDeposits,
+                GetDepositById,
+                GetDepositsByUserId
+            };
 
 
+        }
     }
 }

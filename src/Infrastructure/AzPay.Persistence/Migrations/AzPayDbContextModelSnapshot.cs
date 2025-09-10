@@ -202,6 +202,9 @@ namespace AzPay.Persistence.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal>("ExpectedInterest")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("InterestRate")
                         .HasColumnType("decimal(5,2)");
 
