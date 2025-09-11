@@ -39,6 +39,8 @@ namespace AzPay.Persistence
             services.AddScoped<ICreditService,CreditService>();
             services.AddScoped<IPriceService, PriceService>();
             services.AddScoped<ITradeService, TradeService>();
+            services.AddScoped<IDepositService, DepositService>();
+
            
 
             #endregion

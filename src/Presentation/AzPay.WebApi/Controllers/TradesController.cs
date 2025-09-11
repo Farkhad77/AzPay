@@ -83,21 +83,21 @@ namespace AzPay.WebApi.Controllers
             return Ok(new { success = result });
         }
         [HttpDelete("{id}")]
-        [Authorize(Policy = Permissions.Card.GetAll)]
+        [Authorize(Policy = Permissions.Trade.Delete)]
         public async Task<IActionResult> Delete(Guid id)
         {
             var response = await _tradeService.DeleteTradeAsync(id);
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("{id}")]
-        [Authorize(Roles = "Admin,Moderator")]
+        [Authorize(Policy = Permissions.Trade.GetTradeById)]
         public async Task<IActionResult> GetById(Guid id)
         {
             var response = await _tradeService.GetByIdAsync(id);
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("all")]
-        [Authorize(Roles = "Admin,Moderator")]
+        [Authorize(Policy = Permissions.Trade.GetAllTrades)]
         public async Task<IActionResult> GetAll()
         {
             var response = await _tradeService.GetAllAsync();

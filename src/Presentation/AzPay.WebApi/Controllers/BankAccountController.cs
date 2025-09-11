@@ -101,6 +101,7 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpPost("order-card")]
+        [Authorize]
         public async Task<IActionResult> OrderCard(BankAccountOrderCardDto dto)
         {
             // Token-dən userId oxunur
@@ -111,7 +112,7 @@ namespace AzPay.WebApi.Controllers
         }
 
         [HttpPost("approve")]
-        [Authorize(Roles = "Admin,Moderator")]
+        [Authorize(Policy = Permissions.Card.ApproveCard)]
         public async Task<IActionResult> ApproveCard([FromBody] BankAccountApproveCardDto dto)
         {
             var result = await _bankAccountService.ApproveCardAsync(dto);

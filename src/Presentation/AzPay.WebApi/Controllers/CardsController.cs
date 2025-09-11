@@ -75,7 +75,7 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpPut("block/{cardId:guid}")]
-        [Authorize(Roles = "Admin,Moderator")]
+        [Authorize(Policy = Permissions.Card.BlockCard)]
         public async Task<IActionResult> Block(Guid cardId)
         {
             var response = await _cardService.BlockAsync(cardId);

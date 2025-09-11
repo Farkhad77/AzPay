@@ -1,5 +1,6 @@
 ﻿using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.DepositAccountDTOs;
+using AzPay.Application.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -52,7 +53,7 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("all")]
-        [Authorize(Roles = "Admin")] // yalnız adminlər bütün depositləri görə bilsin
+        [Authorize(Policy = Permissions.DepositAccount.GetAllDeposits)] // yalnız adminlər bütün depositləri görə bilsin
         public async Task<IActionResult> GetAllDeposits()
         {
             var response = await _depositService.GetAllDepositsAsync();
@@ -60,7 +61,7 @@ namespace AzPay.WebApi.Controllers
         }
 
         [HttpGet("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = Permissions.DepositAccount.GetDepositById)]
         public async Task<IActionResult> GetDepositById(Guid id)
         {
             var response = await _depositService.GetDepositByIdAsync(id);
@@ -72,7 +73,7 @@ namespace AzPay.WebApi.Controllers
         }
 
         [HttpGet("user")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = Permissions.DepositAccount.GetDepositsByUserId)]
         public async Task<IActionResult> GetUserDeposits()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
