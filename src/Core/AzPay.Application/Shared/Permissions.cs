@@ -21,6 +21,8 @@ namespace AzPay.Application.Shared
             public const string Update = "Card.Update"; //ok , pincode deyismek ucundu ancaq
             public const string GetMyCards = "Card.GetMyCards";//ok
             public const string BlockMyCard = "Card.BlockMyCard";//ok
+            public const string ApproveCard = "Card.ApproveCard";//ok
+            public const string BlockCard = "Card.BlockCard";//ok
 
             public static List<string> All = new()
            {
@@ -34,7 +36,9 @@ namespace AzPay.Application.Shared
               GetCardByCardNumber,
               Update,
               GetMyCards,
-              BlockMyCard
+              BlockMyCard,
+              ApproveCard,
+              BlockCard
 
            };
         }
