@@ -20,7 +20,6 @@ namespace AzPay.WebApi.Controllers
             _bankAccountService = bankAccountService;
         }
 
-        // POST: api/BankAccounts
         [HttpPost]
         [Authorize(Policy = Permissions.BankAccount.Create)]
         public async Task<IActionResult> Create([FromBody] BankAccountCreateDto dto)
@@ -32,15 +31,21 @@ namespace AzPay.WebApi.Controllers
 
             var bankAccount = await _bankAccountService.CreateAsync(dto);
 
+            if (!bankAccount.Success || bankAccount.Data == null)
+            {
+                return BadRequest(bankAccount.Message);
+            }
+
             // Sadəcə IBAN-ı geri qaytarır
             return Ok(new
             {
-                bankAccount.Id,
-                bankAccount.IBAN,
-                bankAccount.UserId,
-                bankAccount.CreatedAt
+                bankAccount.Data.Id,
+                bankAccount.Data.IBAN,
+                bankAccount.Data.UserId,
+                bankAccount.Data.CreatedAt
             });
         }
+
         [HttpDelete]
         [Authorize(Policy = Permissions.BankAccount.Delete)] // Admin/Moderator
         public async Task<IActionResult> Delete([FromBody] BankAccountDeleteDto dto)
@@ -52,11 +57,14 @@ namespace AzPay.WebApi.Controllers
 
             var result = await _bankAccountService.DeleteAsync(dto);
 
-            if (!result)
-                return NotFound("Bank account not found.");
+            if (!result.Success || result.Data == false)
+            {
+                return NotFound(result.Message ?? "Bank account not found.");
+            }
 
             return Ok("Bank account deleted successfully.");
         }
+
         [HttpGet]
         [Authorize(Policy = Permissions.BankAccount.GetAll)] // Admin/Moderator
         public async Task<IActionResult> GetAll()

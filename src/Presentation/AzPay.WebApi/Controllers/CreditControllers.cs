@@ -18,28 +18,35 @@ namespace AzPay.WebApi.Controllers
             _creditService = creditService;
         }
 
-      
+
         [HttpDelete("{id:guid}")]
         [Authorize(Policy = Permissions.Credit.Delete)]
         public async Task<IActionResult> DeleteCredit(Guid id)
         {
             var result = await _creditService.DeleteAsync(id);
-            if (!result)
-                return NotFound(new { message = "Credit not found" });
+
+            if (!result.Success || result.Data == false)
+            {
+                return NotFound(new { message = result.Message ?? "Credit not found" });
+            }
 
             return Ok(new { message = "Credit deleted successfully" });
         }
-     
+
         [HttpPut]
-        [Authorize(Policy =Permissions.Credit.Update)]
+        [Authorize(Policy = Permissions.Credit.Update)]
         public async Task<IActionResult> UpdateCredit([FromBody] CreditUpdateDto dto)
         {
             var result = await _creditService.UpdateAsync(dto);
-            if (!result)
-                return NotFound(new { message = "Credit not found" });
+
+            if (!result.Success || result.Data == null)
+            {
+                return NotFound(new { message = result.Message ?? "Credit not found" });
+            }
 
             return Ok(new { message = "Credit updated successfully" });
         }
+
         [HttpGet]
         [Authorize(Policy = Permissions.Credit.GetAll)]
         public async Task<IActionResult> GetAll()
@@ -70,8 +77,18 @@ namespace AzPay.WebApi.Controllers
         [Authorize(Policy = Permissions.Credit.Create)]
         public async Task<IActionResult> Create([FromBody] CreditCreateDto dto)
         {
-            var credit = await _creditService.CreateAsync(dto);
-            return Ok(new { message = "Credit created successfully", creditId = credit.Id });
+            var creditResponse = await _creditService.CreateAsync(dto);
+
+            if (!creditResponse.Success || creditResponse.Data == null)
+            {
+                return BadRequest(creditResponse.Message);
+            }
+
+            return Ok(new
+            {
+                message = "Credit created successfully",
+                creditId = creditResponse.Data.Id
+            });
         }
     }
 }
