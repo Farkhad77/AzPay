@@ -19,6 +19,9 @@ using Microsoft.EntityFrameworkCore;
 using AzPay.Application.DTOs.TradeDTOs;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
+using AzPay.Application.DTOs.EmailDTOs;
+using System.Text.Json;
+using StackExchange.Redis;
 
 namespace AzPay.Persistence.Services
 {
@@ -30,11 +33,15 @@ namespace AzPay.Persistence.Services
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IRoleService _roleService;
         private readonly AzPayDbContext _context;
+        private readonly IOtpService _otpService;
+        private readonly IDatabase _db;
 
         public UserService(UserManager<User> userManager, SignInManager<User> signInManager,
             IOptions<JWTSettings> jwtSetting,
             RoleManager<IdentityRole> roleManager, IRoleService roleService,
-            AzPayDbContext context
+            AzPayDbContext context,
+            IOtpService otpService,
+             IConnectionMultiplexer redis
             )
         {
             _userManager = userManager;
@@ -43,60 +50,49 @@ namespace AzPay.Persistence.Services
             _roleManager = roleManager;
             _roleService = roleService;
             _context = context;
+            _otpService = otpService;
+            _db = redis.GetDatabase();
 
         }
 
         public async Task<BaseResponse<string>> RegisterAsync(UserRegisterDto dto)
         {
+            // Email yoxla
             var existEmail = await _userManager.FindByEmailAsync(dto.Email);
             if (existEmail != null)
-            {
                 return new BaseResponse<string>("This account already exists", HttpStatusCode.BadRequest);
-            }
 
+            // Phone yoxla
             var existPhone = await _userManager.Users
                 .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
             if (existPhone != null)
-            {
                 return new BaseResponse<string>("This phone number is already registered", HttpStatusCode.BadRequest);
-            }
 
+            // PersonalNo yoxla
             var existPersonalNo = await _userManager.Users
                 .FirstOrDefaultAsync(u => u.PersonalNO == dto.PersonalNO);
             if (existPersonalNo != null)
-            {
                 return new BaseResponse<string>("This personal number is already registered", HttpStatusCode.BadRequest);
-            }
 
-            User newUser = new()
+            // Pending user Redis-ə yaz
+            var pendingUser = new PendingUserDto
             {
-                UserName = dto.Email,
-                Email = dto.Email,
                 FullName = dto.FullName,
+                Email = dto.Email,
                 PhoneNumber = dto.PhoneNumber,
                 PersonalNO = dto.PersonalNO,
+                Password = dto.Password
             };
 
-            IdentityResult identityResult = await _userManager.CreateAsync(newUser, dto.Password);
-            if (!identityResult.Succeeded)
-            {
-                var errorsMessage = string.Join(";", identityResult.Errors.Select(e => e.Description));
-                return new BaseResponse<string>(errorsMessage, HttpStatusCode.BadRequest);
-            }
+            var jsonData = JsonSerializer.Serialize(pendingUser);
+            await _db.StringSetAsync($"pendinguser:{dto.Email}", jsonData, TimeSpan.FromMinutes(10));
 
-            // Avtomatik "User" rolunu əlavə et
-            var defaultRole = "User";
+            // OTP göndər
+            await _otpService.GenerateOtpByEmailAsync(dto.Email);
 
-            if (!await _roleManager.RoleExistsAsync(defaultRole))
-            {
-                // Əgər rol yoxdursa, əvvəlcə yarat
-                await _roleManager.CreateAsync(new IdentityRole(defaultRole));
-            }
-
-            await _userManager.AddToRoleAsync(newUser, defaultRole);
-
-            return new BaseResponse<string>("Email registered successfully", HttpStatusCode.Created);
+            return new BaseResponse<string>("OTP sent to your email. Please confirm.", HttpStatusCode.OK);
         }
+
 
         public async Task<BaseResponse<TokenResponse>> Login(UserLoginDto dto)
         {
@@ -105,14 +101,28 @@ namespace AzPay.Persistence.Services
             {
                 return new("Email or password is wrong.", null, HttpStatusCode.NotFound);
             }
-            //existedEmail.LastLoginDate = DateTime.UtcNow;
+
+            // Email təsdiqlənməyibsə
+            if (!existedEmail.EmailConfirmed)
+            {
+                return new("Please confirm your email before logging in.", null, HttpStatusCode.BadRequest);
+            }
+
+            // Password yoxlamasını əlavə etmək tövsiyə olunur
+            var passwordValid = await _userManager.CheckPasswordAsync(existedEmail, dto.Password);
+            if (!passwordValid)
+            {
+                return new("Email or password is wrong.", null, HttpStatusCode.BadRequest);
+            }
+
+            // Last login vaxtını yenilə
+            existedEmail.LastLoginDate = DateTime.UtcNow;
             await _userManager.UpdateAsync(existedEmail);
-
-
 
             var token = await GenerateTokensAsync(existedEmail);
             return new("Token generated", token, HttpStatusCode.OK);
         }
+
         private async Task<TokenResponse> GenerateTokensAsync(User user)
         {
             var tokenHandler = new JwtSecurityTokenHandler();
