@@ -29,7 +29,7 @@ namespace AzPay.Persistence.Services
             _transactionRepository = transactionRepository;
         }
 
-        public async Task<BaseResponse<DepositAccount>> CreateDepositAsync(CreateDepositDto dto, string userId)
+        public async Task<BaseResponse<DepositAccount>> CreateDepositAsync(DepositAccountCreateDto dto, string userId)
         {
             // 1️⃣ IBAN user-ə aid olduğunu yoxla
             var bankAccount = await _bankAccountRepository.GetByFiltered(

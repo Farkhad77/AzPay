@@ -23,7 +23,7 @@ namespace AzPay.WebApi.Controllers
        
         [HttpPost("create")]
         [Authorize] 
-        public async Task<IActionResult> CreateDeposit([FromBody] CreateDepositDto dto)
+        public async Task<IActionResult> CreateDeposit([FromBody] DepositAccountCreateDto dto)
         {
             // 🔑 Token-dən userId götür
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
