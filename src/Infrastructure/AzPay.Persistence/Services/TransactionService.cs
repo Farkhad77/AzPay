@@ -326,7 +326,6 @@ namespace AzPay.Persistence.Services
             return new BaseResponse<TransactionDto>("Transaction to bank account :", transactionDto, HttpStatusCode.Created);
         }
 
-        // --- Carddan Carda Transfer ---
         public async Task<BaseResponse<string>> RequestCardToCardTransferAsync(string userId, string fromCardNumber, string toCardNumber, decimal amount)
         {
             var fromCard = await _context.Cards
@@ -336,7 +335,7 @@ namespace AzPay.Persistence.Services
             if (fromCard == null)
                 return new BaseResponse<string>("FromCard not found or not owned by user", HttpStatusCode.Forbidden);
 
-            // 🔒 FromCard status yoxlanışı
+            // 🔒 FromCard status check
             var blockedCheck = CheckIfCardBlocked<string>(fromCard);
             if (blockedCheck != null)
                 return blockedCheck;
@@ -351,7 +350,7 @@ namespace AzPay.Persistence.Services
             if (toCard == null)
                 return new BaseResponse<string>("ToCard not found", HttpStatusCode.NotFound);
 
-            // 🔒 ToCard status yoxlanışı
+            // 🔒 ToCard status check
             blockedCheck = CheckIfCardBlocked<string>(toCard);
             if (blockedCheck != null)
                 return blockedCheck;
@@ -360,9 +359,8 @@ namespace AzPay.Persistence.Services
             if (user == null || string.IsNullOrEmpty(user.Email))
                 return new BaseResponse<string>("User email not found", HttpStatusCode.NotFound);
 
-            var email = user.Email;
-
-            var transferData = new
+            // Redis-də saxlanacaq pending transfer
+            var transferData = new TransferRequestDto
             {
                 FromCardNumber = fromCardNumber,
                 ToCardNumber = toCardNumber,
@@ -370,20 +368,22 @@ namespace AzPay.Persistence.Services
                 UserId = userId
             };
 
-            string transferJson = System.Text.Json.JsonSerializer.Serialize(transferData);
+            string transferJson = JsonSerializer.Serialize(transferData);
             await _redis.StringSetAsync($"transfer:{userId}", transferJson, TimeSpan.FromSeconds(30));
 
-            await _otpService.GenerateOtpAsync(userId, email);
+            // OTP göndər
+            await _otpService.GenerateOtpByUserIdAsync(userId);
 
             return new BaseResponse<string>("OTP sent to your registered email, confirm within 30 seconds", HttpStatusCode.OK);
         }
+
 
 
         // 🔹 Step 2: OTP təsdiqi → Əməliyyatı icra et
         public async Task<BaseResponse<string>> ConfirmCardToCardTransferAsync(string userId, string otp)
         {
             // OTP check (userId ilə)
-            var isValidOtp = await _otpService.VerifyOtpAsync(userId, otp);
+            var isValidOtp = await _otpService.VerifyOtpByUserIdAsync(userId, otp);
             if (!isValidOtp)
                 return new BaseResponse<string>("Invalid or expired OTP", HttpStatusCode.BadRequest);
 

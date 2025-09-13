@@ -1,15 +1,19 @@
 ﻿using AzPay.Application.Abstracts.Services;
+using AzPay.Application.DTOs.EmailDTOs;
 using AzPay.Application.DTOs.UserDTOs;
 using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
+using AzPay.Persistence.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Distributed;
+using StackExchange.Redis;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace AzPay.WebApi.Controllers
 {
@@ -20,12 +24,21 @@ namespace AzPay.WebApi.Controllers
         private IUserService _userService { get; }
         private readonly IDistributedCache _cache;
         private UserManager<Domain.Entities.User> _userManager;
-        
-        public AccountsController(IUserService userService, IDistributedCache cache,UserManager<User>userManager)
+        private readonly IEmailService _emailService;
+        private readonly IOtpService _otpService;
+        private readonly IDatabase _db;
+        private readonly RoleManager<IdentityRole> _roleManager;
+
+        public AccountsController(IUserService userService, IDistributedCache cache,UserManager<User>userManager,
+            IEmailService emailService, IOtpService otpService, IConnectionMultiplexer redis, RoleManager<IdentityRole> roleManager)
         {
             _userService = userService;
             _cache = cache;
             _userManager = userManager;
+            _emailService= emailService;
+            _otpService = otpService;
+            _db=redis.GetDatabase();
+            _roleManager = roleManager;
 
 
         }
@@ -74,6 +87,49 @@ namespace AzPay.WebApi.Controllers
 
             await cache.SetStringAsync($"blacklist_{token}", "true", options);
             return Ok(new { message = "Logged out successfully" });
+        }
+        [HttpPost("confirm-email")]
+        [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.OK)]
+        [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.BadRequest)]
+        [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.NotFound)]
+        public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailDto dto)
+        {
+            // OTP yoxla
+            var isValid = await _otpService.VerifyOtpByEmailAsync(dto.Email, dto.OtpCode);
+            if (!isValid)
+                return BadRequest(new BaseResponse<string>("Invalid or expired OTP", HttpStatusCode.BadRequest));
+
+            // Pending user Redis-dən götür
+            var pendingData = await _db.StringGetAsync($"pendinguser:{dto.Email}");
+            if (pendingData.IsNullOrEmpty)
+                return NotFound(new BaseResponse<string>("Pending registration not found", HttpStatusCode.NotFound));
+
+            var pendingUser = JsonSerializer.Deserialize<PendingUserDto>(pendingData);
+
+            // İstifadəçini DB-yə əlavə et
+            var newUser = new User
+            {
+                UserName = pendingUser.Email,
+                Email = pendingUser.Email,
+                FullName = pendingUser.FullName,
+                PhoneNumber = pendingUser.PhoneNumber,
+                PersonalNO = pendingUser.PersonalNO,
+                EmailConfirmed = true
+            };
+
+            await _userManager.CreateAsync(newUser, pendingUser.Password);
+
+            // Rol əlavə et
+            var defaultRole = "User";
+            if (!await _roleManager.RoleExistsAsync(defaultRole))
+                await _roleManager.CreateAsync(new IdentityRole(defaultRole));
+
+            await _userManager.AddToRoleAsync(newUser, defaultRole);
+
+            // Redis-dən sil
+            await _db.KeyDeleteAsync($"pendinguser:{dto.Email}");
+
+            return Ok(new BaseResponse<string>("Email confirmed successfully. User created.", HttpStatusCode.OK));
         }
 
 

@@ -9,7 +9,10 @@ namespace AzPay.Application.Abstracts.Services
     public interface IOtpService
     {
 
-        Task GenerateOtpAsync(string userId,string email);
-        Task<bool> VerifyOtpAsync(string otp, string userId);
+        Task GenerateOtpByEmailAsync(string email);
+        Task<bool> VerifyOtpByEmailAsync(string email, string otp);
+
+        Task GenerateOtpByUserIdAsync(string userId);
+        Task<bool> VerifyOtpByUserIdAsync(string userId, string otp);
     }
 }
