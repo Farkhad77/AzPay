@@ -11,7 +11,7 @@ namespace AzPay.Application.Abstracts.Services
 {
     public interface IDepositService
     {
-        Task<BaseResponse<DepositAccount>> CreateDepositAsync(CreateDepositDto dto, string userId);
+        Task<BaseResponse<DepositAccount>> CreateDepositAsync(DepositAccountCreateDto dto, string userId);
         Task<BaseResponse<decimal>> WithdrawDepositAsync(Guid depositaccountId, string userId);
         Task<BaseResponse<IEnumerable<DepositAccount>>> GetAllDepositsAsync();
         Task<BaseResponse<DepositAccount>> GetDepositByIdAsync(Guid depositId);
