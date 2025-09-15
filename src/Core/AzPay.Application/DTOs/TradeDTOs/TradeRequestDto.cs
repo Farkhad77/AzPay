@@ -9,8 +9,8 @@ namespace AzPay.Application.DTOs.TradeDTOs
 {
     public record class TradeRequestDto
     {
-        public string Symbol { get; set; }   // AAPL, BTC
+        public string Symbol { get; set; }   
         public decimal Quantity { get; set; }
-        public TradeType Type { get; set; }  // Buy/Sell
+        public TradeType Type { get; set; }  
     }
 }

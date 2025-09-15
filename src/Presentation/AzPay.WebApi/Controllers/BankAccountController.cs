@@ -36,7 +36,7 @@ namespace AzPay.WebApi.Controllers
                 return BadRequest(bankAccount.Message);
             }
 
-            // Sadəcə IBAN-ı geri qaytarır
+           
             return Ok(new
             {
                 bankAccount.Data.Id,
@@ -47,7 +47,7 @@ namespace AzPay.WebApi.Controllers
         }
 
         [HttpDelete]
-        [Authorize(Policy = Permissions.BankAccount.Delete)] // Admin/Moderator
+        [Authorize(Policy = Permissions.BankAccount.Delete)]
         public async Task<IActionResult> Delete([FromBody] BankAccountDeleteDto dto)
         {
             if (dto == null || dto.Id == Guid.Empty)
@@ -66,21 +66,21 @@ namespace AzPay.WebApi.Controllers
         }
 
         [HttpGet]
-        [Authorize(Policy = Permissions.BankAccount.GetAll)] // Admin/Moderator
+        [Authorize(Policy = Permissions.BankAccount.GetAll)] 
         public async Task<IActionResult> GetAll()
         {
             var response = await _bankAccountService.GetAllAsync();
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("{id:guid}")]
-        [Authorize(Policy = Permissions.BankAccount.GetById)] // Admin/Moderator
+        [Authorize(Policy = Permissions.BankAccount.GetById)] 
         public async Task<IActionResult> GetById(Guid id)
         {
             var response = await _bankAccountService.GetByIdAsync(id);
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("ByUser/{userId}")]
-        [Authorize(Policy = Permissions.BankAccount.GetAllByUserId)] // Admin/Moderator
+        [Authorize(Policy = Permissions.BankAccount.GetAllByUserId)] 
         public async Task<IActionResult> GetByUserId(string userId)
         {
             var response = await _bankAccountService.GetByUserIdAsync(userId);
@@ -94,17 +94,17 @@ namespace AzPay.WebApi.Controllers
             if (string.IsNullOrEmpty(userId))
                 return Unauthorized(new BaseResponse<string>("User not found in token", false, HttpStatusCode.Unauthorized));
 
-            // Servis özü userId ilə yoxlayır
+           
             var response = await _bankAccountService.WithdrawAsync(userId, dto);
 
-            // Əgər account user-a aid deyilsə, NotFound qaytaracaq
+          
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpPost("order-card")]
         [Authorize]
         public async Task<IActionResult> OrderCard(BankAccountOrderCardDto dto)
         {
-            // Token-dən userId oxunur
+            
             string userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
             var result = await _bankAccountService.OrderCardAsync(dto, userId);
@@ -134,7 +134,7 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
         [HttpGet("my")]
-        [Authorize] // yalnız login olmuş istifadəçi görə bilsin
+        [Authorize] 
         public async Task<IActionResult> GetMyBankAccounts()
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

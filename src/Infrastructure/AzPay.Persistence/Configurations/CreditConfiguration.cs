@@ -27,7 +27,7 @@ namespace AzPay.Persistence.Configurations
                 .IsRequired();
 
             builder.HasOne(x => x.User)
-                .WithMany(u => u.Credits)   // əgər User modelində ICollection<Credit> varsa
+                .WithMany(u => u.Credits)   
                 .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 

@@ -10,12 +10,12 @@ namespace AzPay.Domain.Entities
     public class DepositAccount : BaseEntity
     {
         public string UserId { get; set; }
-        public decimal Principal { get; set; }       // yatırılan əsas məbləğ
-        public decimal InterestRate { get; set; }    // illik faiz (məs: 5%)
-        public DepositTerm Term { get; set; }          // müddət (ayla)
+        public decimal Principal { get; set; }       
+        public decimal InterestRate { get; set; } 
+        public DepositTerm Term { get; set; }          
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
-        public bool IsClosed { get; set; } = false;  // müddət bitəndə bağlanır
+        public bool IsClosed { get; set; } = false;  
         public decimal ExpectedInterest { get; set; }
     }
 

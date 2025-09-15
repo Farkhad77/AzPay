@@ -21,7 +21,7 @@ namespace AzPay.Application.Validations.TradeValidations
                 .GreaterThan(0).WithMessage("Miqdar 0-dan böyük olmalıdır.");
 
             RuleFor(x => x.Type)
-                .IsInEnum().WithMessage("Yanlış ticarət tipi seçilib."); // Buy / Sell yoxlanır
+                .IsInEnum().WithMessage("Yanlış ticarət tipi seçilib."); 
         }
     }
 }

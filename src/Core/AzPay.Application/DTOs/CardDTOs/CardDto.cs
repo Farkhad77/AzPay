@@ -12,11 +12,11 @@ namespace AzPay.Application.DTOs.CardDTOs
     {
         public Guid Id { get; set; }
         public string CardNumber { get; set; } = null!;
-        public CardStatus Status { get; set; } // Pending, Active, Blocked və s.
+        public CardStatus Status { get; set; } 
         public Guid BankAccountId { get; set; }
         public DateTime CreatedAt { get; set; }
         public string UserId { get; set; }
-        public string PinCode { get; set; } = null!; // 4 rəqəmli PIN kodu
+        public string PinCode { get; set; } = null!;
         public decimal Balance { get; set; }
     }
 

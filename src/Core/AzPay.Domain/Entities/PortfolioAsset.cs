@@ -15,7 +15,7 @@ namespace AzPay.Domain.Entities
         public Guid AssetId { get; set; }
         public Asset Asset { get; set; }
 
-        public decimal Quantity { get; set; }       // Toplam miqdar
-        public decimal AveragePrice { get; set; }   // Orta alış qiyməti
+        public decimal Quantity { get; set; }       
+        public decimal AveragePrice { get; set; }   
     }
 }

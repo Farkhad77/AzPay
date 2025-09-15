@@ -8,27 +8,27 @@ namespace AzPay.Application.Shared
 {
     public class IbanGenerator
     {
-        private readonly string _countryCode = "AZ"; // Azərbaycan
-        private readonly string _bankCode = "4167";  // Bank kodu
+        private readonly string _countryCode = "AZ"; 
+        private readonly string _bankCode = "4167";  
 
         public string GenerateIban(string IBAN)
         {
-            // Account number 20 simvol olsun
+            
             IBAN = IBAN.PadLeft(20, '0');
 
-            // Step 1: ilkin IBAN
+            
             string tempIban = $"{_countryCode}00{_bankCode}{IBAN}";
 
-            // Step 2: hərfləri rəqəmə çevir
+          
             string numericIban = ConvertToNumeric(tempIban);
 
-            // Step 3: mod 97 hesabla
+            
             int mod = Mod97(numericIban);
 
-            // Step 4: check digits = 98 - mod
+            
             int checkDigits = 98 - mod;
 
-            // Step 5: yekun IBAN
+            
             return $"{_countryCode}{checkDigits:D2}{_bankCode}{IBAN}";
         }
 

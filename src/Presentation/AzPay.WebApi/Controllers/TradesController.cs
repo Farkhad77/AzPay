@@ -29,7 +29,7 @@ namespace AzPay.WebApi.Controllers
         [Authorize]
         public async Task<IActionResult> Buy([FromBody] TradeBuyRequestDto dto)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier); // token-dən userId
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier); 
             if (string.IsNullOrEmpty(userId))
                 return Unauthorized();
 
@@ -41,7 +41,7 @@ namespace AzPay.WebApi.Controllers
         [Authorize]
         public async Task<IActionResult> Sell([FromBody] TradeSellRequestDto dto)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier); // token-dən userId
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier); 
             if (string.IsNullOrEmpty(userId))
                 return Unauthorized();
 

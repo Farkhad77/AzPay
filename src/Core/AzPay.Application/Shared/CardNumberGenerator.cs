@@ -13,7 +13,7 @@ namespace AzPay.Application.Shared
             Random random = new Random();
 
             int[] digits = new int[16];
-            digits[0] = 4; // VISA üçün 4-lə başlayır
+            digits[0] = 4; 
 
             for (int i = 1; i < 15; i++)
             {

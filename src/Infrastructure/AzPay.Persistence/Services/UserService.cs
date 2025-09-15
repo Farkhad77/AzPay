@@ -57,24 +57,24 @@ namespace AzPay.Persistence.Services
 
         public async Task<BaseResponse<string>> RegisterAsync(UserRegisterDto dto)
         {
-            // Email yoxla
+            
             var existEmail = await _userManager.FindByEmailAsync(dto.Email);
             if (existEmail != null)
                 return new BaseResponse<string>("This account already exists", HttpStatusCode.BadRequest);
 
-            // Phone yoxla
+            
             var existPhone = await _userManager.Users
                 .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
             if (existPhone != null)
                 return new BaseResponse<string>("This phone number is already registered", HttpStatusCode.BadRequest);
 
-            // PersonalNo yoxla
+            
             var existPersonalNo = await _userManager.Users
                 .FirstOrDefaultAsync(u => u.PersonalNO == dto.PersonalNO);
             if (existPersonalNo != null)
                 return new BaseResponse<string>("This personal number is already registered", HttpStatusCode.BadRequest);
 
-            // Pending user Redis-ə yaz
+            
             var pendingUser = new PendingUserDto
             {
                 FullName = dto.FullName,
@@ -87,7 +87,7 @@ namespace AzPay.Persistence.Services
             var jsonData = JsonSerializer.Serialize(pendingUser);
             await _db.StringSetAsync($"pendinguser:{dto.Email}", jsonData, TimeSpan.FromMinutes(10));
 
-            // OTP göndər
+            
             await _otpService.GenerateOtpByEmailAsync(dto.Email);
 
             return new BaseResponse<string>("OTP sent to your email. Please confirm.", HttpStatusCode.OK);
@@ -102,20 +102,20 @@ namespace AzPay.Persistence.Services
                 return new("Email or password is wrong.", null, HttpStatusCode.NotFound);
             }
 
-            // Email təsdiqlənməyibsə
+            
             if (!existedEmail.EmailConfirmed)
             {
                 return new("Please confirm your email before logging in.", null, HttpStatusCode.BadRequest);
             }
 
-            // Password yoxlamasını əlavə etmək tövsiyə olunur
+            
             var passwordValid = await _userManager.CheckPasswordAsync(existedEmail, dto.Password);
             if (!passwordValid)
             {
                 return new("Email or password is wrong.", null, HttpStatusCode.BadRequest);
             }
 
-            // Last login vaxtını yenilə
+            
             existedEmail.LastLoginDate = DateTime.UtcNow;
             await _userManager.UpdateAsync(existedEmail);
 
@@ -128,20 +128,20 @@ namespace AzPay.Persistence.Services
             var tokenHandler = new JwtSecurityTokenHandler();
             var key = Encoding.UTF8.GetBytes(_jwtSetting.SecretKey);
 
-            // İstifadəçinin rollarını al
+            
             var userRoles = await _userManager.GetRolesAsync(user);
 
-            // Əsas claim-lər
+            
             var claims = new List<Claim>
     {
         new Claim(ClaimTypes.Email, user.Email!),
-        //new Claim("email", user.Email!), // <-- sadə email
+      
     
         new Claim(ClaimTypes.NameIdentifier, user.Id),
         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
     };
 
-            // Rolları JWT-yə əlavə et
+            
             foreach (var role in userRoles)
             {
                 claims.Add(new Claim(ClaimTypes.Role, role));
@@ -152,7 +152,7 @@ namespace AzPay.Persistence.Services
                 claims.Add(new Claim("permission", permission));
             }
 
-            // Token ayarları
+            
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
@@ -162,7 +162,7 @@ namespace AzPay.Persistence.Services
                 SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
             };
 
-            // Token və refresh token yarat
+            
             var token = tokenHandler.CreateToken(tokenDescriptor);
             var jwt = tokenHandler.WriteToken(token);
 
@@ -187,7 +187,7 @@ namespace AzPay.Persistence.Services
                 ValidateIssuer = true,
                 ValidateAudience = true,
                 ValidateIssuerSigningKey = true,
-                ValidateLifetime = false, // Token-in vaxtını yoxlama
+                ValidateLifetime = false, 
                 ValidIssuer = _jwtSetting.Issuer,
                 ValidAudience = _jwtSetting.Audience,
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSetting.SecretKey))
@@ -231,15 +231,11 @@ namespace AzPay.Persistence.Services
             if (user == null)
                 return new("User not found", null, HttpStatusCode.NotFound);
 
-            // 🔐 Refresh token Redis-də qara siyahıdadırsa
-            //if (await _redisCacheService.ExistsAsync($"blacklist:refresh:{request.RefreshToken}"))
-               // return new("Refresh token is blacklisted", null, HttpStatusCode.Unauthorized);
-
-            // 🔐 Refresh token DB-də səhvdirsə və ya vaxtı keçibsə
+          
             if (user.RefreshToken is null || user.RefreshToken != request.RefreshToken || user.ExpiryDate < DateTime.UtcNow)
                 return new("Invalid refresh token", null, HttpStatusCode.BadRequest);
 
-            // ✅ Yeni tokenlər yaradılır
+            
             var newAccessToken = await GenerateTokensAsync(user);
             return new("Token refreshed", newAccessToken, HttpStatusCode.OK);
         }

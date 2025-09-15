@@ -35,7 +35,7 @@ namespace AzPay.Persistence.Configurations
                 .IsRequired();
 
             builder.HasOne(x => x.BankAccount)
-                .WithMany(a => a.Cards) // ✅ BankAccount entity-də ICollection<Card> Cards olmalıdır
+                .WithMany(a => a.Cards) 
                 .HasForeignKey(x => x.BankAccountId)
                 .OnDelete(DeleteBehavior.Restrict);
 
@@ -44,7 +44,7 @@ namespace AzPay.Persistence.Configurations
                 .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // ---- Transaction əlaqələri ----
+           
             builder.HasMany(x => x.SentTransactions)
                 .WithOne(t => t.FromCard)
                 .HasForeignKey(t => t.FromCardId)

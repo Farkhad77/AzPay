@@ -79,10 +79,10 @@ namespace AzPay.Persistence.Services
             }
             else
             {
-                // balance-dan çıxırıq
+                
                 user.TradeBalance -= price * dto.Quantity;
 
-                // portfolio-ya əlavə edirik
+                
                 var portfolio = await _context.PortfolioAssets
                     .FirstOrDefaultAsync(p => p.UserId == user.Id && p.AssetId == asset.Id);
 
@@ -162,7 +162,7 @@ namespace AzPay.Persistence.Services
                 
             };
 
-            // portfolio-dan çıxırıq
+           
             portfolio.Quantity -= trade.Quantity;
             if (portfolio.Quantity <= 0)
             {
@@ -173,7 +173,7 @@ namespace AzPay.Persistence.Services
                 _context.PortfolioAssets.Update(portfolio);
             }
 
-            // balance-a əlavə edirik
+           
             user.TradeBalance += price * trade.Quantity;
 
             _context.Trades.Add(sellTrade);
@@ -231,11 +231,11 @@ namespace AzPay.Persistence.Services
             if (card.Balance < dto.Amount)
                 throw new Exception("Insufficient funds on the card.");
 
-            // Kartdan pul çıxılır
+            
             card.Balance -= dto.Amount;
             _cardRepository.Update(card);
 
-            // Trade balansına əlavə olunur
+            
             appUser.TradeBalance += dto.Amount;
             _context.Users.Update(appUser);
 
@@ -262,11 +262,11 @@ namespace AzPay.Persistence.Services
             if (account.Balance < dto.Amount)
                 throw new Exception("Insufficient funds on the bank account.");
 
-            // Bank hesabından pul çıxılır
+          
             account.Balance -= dto.Amount;
             _bankRepository.Update(account);
 
-            // Trade balansına əlavə olunur
+            
             appUser.TradeBalance += dto.Amount;
             _context.Users.Update(appUser);
 

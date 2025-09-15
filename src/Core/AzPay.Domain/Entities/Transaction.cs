@@ -14,14 +14,14 @@ namespace AzPay.Domain.Entities
         public decimal Amount { get; set; }
         public TransactionType Type { get; set; }
 
-        // --- BankAccount tərəfi ---
+        
         public Guid? FromAccountId { get; set; }
         public BankAccount? FromAccount { get; set; }
 
         public Guid? ToAccountId { get; set; }
         public BankAccount? ToAccount { get; set; }
 
-        // --- Card tərəfi ---
+       
         public Guid? FromCardId { get; set; }
         public Card? FromCard { get; set; }
 

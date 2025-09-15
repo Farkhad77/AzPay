@@ -43,7 +43,7 @@ namespace AzPay.Persistence.Services
         }
         private string GenerateOtpCode()
         {
-            return new Random().Next(100000, 999999).ToString(); // 6 rəqəmli OTP
+            return new Random().Next(100000, 999999).ToString(); 
         }
 
 
@@ -54,10 +54,10 @@ namespace AzPay.Persistence.Services
 
             var otp = GenerateOtpCode();
 
-            // Redis-ə yaz (5 dəqiqəlik etibarlıdır)
+            
             await _db.StringSetAsync($"otp:email:{email}", otp, TimeSpan.FromMinutes(5));
 
-            // Email göndər
+            
             await _email.SendEmailAsync(
                 email,
                 "Your OTP Code",
@@ -93,7 +93,7 @@ namespace AzPay.Persistence.Services
             var otp = GenerateOtpCode();
             await _db.StringSetAsync($"otp:user:{userId}", otp, TimeSpan.FromMinutes(5));
 
-            // Email göndər
+            
             await _email.SendEmailAsync(user.Email, "Your OTP Code", $"Your OTP is: {otp}");
         }
 

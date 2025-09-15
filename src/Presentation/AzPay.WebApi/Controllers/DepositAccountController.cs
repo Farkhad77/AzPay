@@ -53,7 +53,7 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("all")]
-        [Authorize(Policy = Permissions.DepositAccount.GetAllDeposits)] // yalnız adminlər bütün depositləri görə bilsin
+        [Authorize(Policy = Permissions.DepositAccount.GetAllDeposits)] 
         public async Task<IActionResult> GetAllDeposits()
         {
             var response = await _depositService.GetAllDepositsAsync();

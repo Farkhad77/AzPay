@@ -16,10 +16,10 @@ namespace AzPay.Domain.Entities
         public Asset Asset { get; set; }
 
         public decimal Quantity { get; set; }
-        public decimal Price { get; set; }   // Alış/Satış zamanı qiymət
+        public decimal Price { get; set; }   
         public DateTime TradeDate { get; set; }
-        public TradeType Type { get; set; }  // Buy/Sell
-        public decimal? ProfitLoss { get; set; } // Yalnız Sell zamanı dolacaq
+        public TradeType Type { get; set; }  
+        public decimal? ProfitLoss { get; set; }
         public TradeStatus Status { get; set; } = TradeStatus.Completed;
 
         public string ReferenceCode { get; set; } = Guid.NewGuid().ToString();

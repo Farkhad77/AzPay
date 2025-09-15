@@ -64,10 +64,10 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("my/by-account/{accountId}")]
-        [Authorize] // sadəcə authenticated user
+        [Authorize] 
         public async Task<IActionResult> GetMyTransactionsByAccountId(Guid accountId)
         {
-            // Token-dən userId götür
+            
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
             if (string.IsNullOrEmpty(userId))
@@ -84,7 +84,7 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpPost("transfer/account")]
-        [Authorize] // istifadəçi öz hesabından göndərir
+        [Authorize]
         public async Task<IActionResult> TransferAccountToAccount([FromBody] TransactionBankAccountTransferDto dto)
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -95,7 +95,7 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
 
-        // --- Carddan Carda Transfer ---
+        
         [HttpPost("request-transfer")]
         public async Task<IActionResult> RequestTransfer(TransactionCardTransferDto dto)
         {
