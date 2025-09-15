@@ -265,39 +265,39 @@ namespace AzPay.Persistence.Services
         }
         public async Task<BaseResponse<TransactionDto>> TransferAccountToAccountAsync(TransactionBankAccountTransferDto dto, string userId)
         {
-            // From account login user-a aid olmalıdır
+           
             var fromAccount = await _context.BankAccounts
                 .FirstOrDefaultAsync(a => a.Id == dto.FromAccountId && a.UserId == userId);
 
             if (fromAccount == null)
                 return new BaseResponse<TransactionDto>("FromAccount not found or not owned by user", HttpStatusCode.Forbidden);
 
-            // 🔒 FromAccount status yoxlanışı
+            
             var frozenCheck = CheckIfAccountFrozen(fromAccount);
             if (frozenCheck != null)
                 return new BaseResponse<TransactionDto>(frozenCheck.Message, false, frozenCheck.StatusCode);
 
-            // To account mövcud olmalıdır
+          
             var toAccount = await _context.BankAccounts
                 .FirstOrDefaultAsync(a => a.Id == dto.ToAccountId);
 
             if (toAccount == null)
                 return new BaseResponse<TransactionDto>("ToAccount not found", HttpStatusCode.NotFound);
 
-            // 🔒 ToAccount status yoxlanışı
+            
             frozenCheck = CheckIfAccountFrozen(toAccount);
             if (frozenCheck != null)
                 return new BaseResponse<TransactionDto>(frozenCheck.Message, false, frozenCheck.StatusCode);
 
-            // Balans yoxlaması
+            
             if (fromAccount.Balance < dto.Amount)
                 return new BaseResponse<TransactionDto>("Insufficient funds", HttpStatusCode.BadRequest);
 
-            // Balansları yenilə
+          
             fromAccount.Balance -= dto.Amount;
             toAccount.Balance += dto.Amount;
 
-            // Transaction yarat
+            
             var transaction = new Domain.Entities.Transaction
             {
                 Amount = dto.Amount,
@@ -311,7 +311,7 @@ namespace AzPay.Persistence.Services
             _context.Transactions.Add(transaction);
             await _context.SaveChangesAsync();
 
-            // DTO ilə cavab qaytar
+            
             var transactionDto = new TransactionDto
             {
                 Id = transaction.Id,
@@ -335,7 +335,7 @@ namespace AzPay.Persistence.Services
             if (fromCard == null)
                 return new BaseResponse<string>("FromCard not found or not owned by user", HttpStatusCode.Forbidden);
 
-            // 🔒 FromCard status check
+           
             var blockedCheck = CheckIfCardBlocked<string>(fromCard);
             if (blockedCheck != null)
                 return blockedCheck;
@@ -350,7 +350,7 @@ namespace AzPay.Persistence.Services
             if (toCard == null)
                 return new BaseResponse<string>("ToCard not found", HttpStatusCode.NotFound);
 
-            // 🔒 ToCard status check
+            
             blockedCheck = CheckIfCardBlocked<string>(toCard);
             if (blockedCheck != null)
                 return blockedCheck;
@@ -359,7 +359,7 @@ namespace AzPay.Persistence.Services
             if (user == null || string.IsNullOrEmpty(user.Email))
                 return new BaseResponse<string>("User email not found", HttpStatusCode.NotFound);
 
-            // Redis-də saxlanacaq pending transfer
+            
             var transferData = new TransferRequestDto
             {
                 FromCardNumber = fromCardNumber,
@@ -371,7 +371,7 @@ namespace AzPay.Persistence.Services
             string transferJson = JsonSerializer.Serialize(transferData);
             await _redis.StringSetAsync($"transfer:{userId}", transferJson, TimeSpan.FromSeconds(30));
 
-            // OTP göndər
+            
             await _otpService.GenerateOtpByUserIdAsync(userId);
 
             return new BaseResponse<string>("OTP sent to your registered email, confirm within 30 seconds", HttpStatusCode.OK);
@@ -379,15 +379,15 @@ namespace AzPay.Persistence.Services
 
 
 
-        // 🔹 Step 2: OTP təsdiqi → Əməliyyatı icra et
+      
         public async Task<BaseResponse<string>> ConfirmCardToCardTransferAsync(string userId, string otp)
         {
-            // OTP check (userId ilə)
+            
             var isValidOtp = await _otpService.VerifyOtpByUserIdAsync(userId, otp);
             if (!isValidOtp)
                 return new BaseResponse<string>("Invalid or expired OTP", HttpStatusCode.BadRequest);
 
-            // əməliyyatı Redis-dən götür
+           
             var transferJson = await _redis.StringGetAsync($"transfer:{userId}");
             if (transferJson.IsNullOrEmpty)
                 return new BaseResponse<string>("No pending transfer found", HttpStatusCode.NotFound);
@@ -406,11 +406,11 @@ namespace AzPay.Persistence.Services
             if (fromCard == null || toCard == null)
                 return new BaseResponse<string>("Cards not found", HttpStatusCode.NotFound);
 
-            // balans dəyiş
+            
             fromCard.BankAccount.Balance -= amount;
             toCard.BankAccount.Balance += amount;
 
-            // transaction yaz
+            
             var transaction = new Transaction
             {
                 Id = Guid.NewGuid(),
@@ -425,7 +425,7 @@ namespace AzPay.Persistence.Services
             await _context.Transactions.AddAsync(transaction);
             await _context.SaveChangesAsync();
 
-            // Redis-dən sil
+            
             await _redis.KeyDeleteAsync($"transfer:{userId}");
 
             return new BaseResponse<string>("Transfer successful", HttpStatusCode.OK);
@@ -439,14 +439,14 @@ namespace AzPay.Persistence.Services
             if (card == null)
                 return new BaseResponse<TransactionDto>("Card not found or not owned by user", HttpStatusCode.Forbidden);
 
-            // 🔒 Card status yoxlanışı
+            
             var blockedCheck = CheckIfCardBlocked<TransactionDto>(card);
             if (blockedCheck != null)
                 return blockedCheck;
 
             var account = card.BankAccount;
 
-            // 🔐 PIN yoxlama
+            
             if (string.IsNullOrWhiteSpace(dto.PinCode))
                 return new BaseResponse<TransactionDto>("Pin code is required", HttpStatusCode.BadRequest);
 
@@ -459,10 +459,10 @@ namespace AzPay.Persistence.Services
             if (account.Balance < dto.Amount)
                 return new BaseResponse<TransactionDto>("Insufficient balance", HttpStatusCode.BadRequest);
 
-            // Balansı azaldırıq
+           
             account.Balance -= dto.Amount;
 
-            // Transaction yaradırıq
+           
             var transaction = new Transaction
             {
                 Id = Guid.NewGuid(),
@@ -498,7 +498,7 @@ namespace AzPay.Persistence.Services
             if (account == null)
                 return new BaseResponse<TransactionDto>("Bank account not found or not owned by user", HttpStatusCode.Forbidden);
 
-            // 🔒 Frozen yoxlanışı
+            
             var frozenCheck = CheckIfAccountFrozen(account);
             if (frozenCheck != null)
                 return new BaseResponse<TransactionDto>(frozenCheck.Message, false, frozenCheck.StatusCode);
@@ -534,46 +534,46 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<TransactionDto>("Deposit successful", result, HttpStatusCode.Created);
         }
-        // Card Deposit
+        
         public async Task<BaseResponse<TransactionDto>> DepositToCardAsync(TransactionDepositCardDto dto, string userId)
         {
-            // Card-ı gətiririk və istifadəçinin sahibi olduğunu yoxlayırıq
+            
             var card = await _context.Cards
                 .FirstOrDefaultAsync(c => c.CardNumber == dto.CardNumber && c.BankAccount.UserId == userId);
 
             if (card == null)
                 return new BaseResponse<TransactionDto>("Card not found or not owned by user", HttpStatusCode.Forbidden);
 
-            // 🔐 PIN yoxlama
+           
             if (string.IsNullOrWhiteSpace(dto.PinCode))
                 return new BaseResponse<TransactionDto>("Pin code is required", HttpStatusCode.BadRequest);
 
             if (!PinHelper.VerifyPin(dto.PinCode, card.PinCode))
                 return new BaseResponse<TransactionDto>("Invalid pin code", HttpStatusCode.Forbidden);
 
-            // Düzgün məbləği yoxlayırıq
+            
             if (dto.Amount <= 0)
                 return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
 
-            // Card balansını artırırıq
+            
             card.Balance += dto.Amount;
 
-            // Transaction yaratmaq
+            
             var transaction = new Transaction
             {
                 Id = Guid.NewGuid(),
                 Amount = dto.Amount,
                 Type = TransactionType.Deposit,
                 CreatedAt = DateTime.UtcNow,
-                ToCardId = card.Id,  // Card yönümlü transaction
+                ToCardId = card.Id,
                 Description = $"Deposit via card {card.CardNumber}"
             };
 
-            // Transaction DB-yə əlavə olunur
+            
             await _context.Transactions.AddAsync(transaction);
             await _context.SaveChangesAsync();
 
-            // DTO yaradılır
+            
             var result = new TransactionDto
             {
                 Id = transaction.Id,
@@ -597,7 +597,7 @@ namespace AzPay.Persistence.Services
                 );
             }
 
-            return null; // frozen deyil, davam etmək olar
+            return null; 
         }
         private BaseResponse<T>? CheckIfCardBlocked<T>(Card card)
         {
@@ -610,7 +610,7 @@ namespace AzPay.Persistence.Services
                 );
             }
 
-            return null; // blocked deyil, davam etmək olar
+            return null; 
         }
     }
 }

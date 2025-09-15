@@ -68,7 +68,7 @@ namespace AzPay.Persistence.Repositories
 
             if (!isTracking)
             {
-                query = query.AsNoTracking(); // Return the table without tracking changes
+                query = query.AsNoTracking(); 
             }
             return query;
         }
@@ -76,7 +76,7 @@ namespace AzPay.Persistence.Repositories
         public IQueryable<T> GetAll(bool isTracking = false)
         {
             if (!isTracking)
-                return Table.AsNoTracking(); // Return the table without tracking changes
+                return Table.AsNoTracking();
             return Table;
         }
 
@@ -107,7 +107,7 @@ namespace AzPay.Persistence.Repositories
 
             if (!isTracking)
             {
-                query = query.AsNoTracking(); // Return the table without tracking changes
+                query = query.AsNoTracking(); 
             }
             return query;
         }
@@ -119,7 +119,7 @@ namespace AzPay.Persistence.Repositories
 
         public async Task<List<T>> GetByNameSearchAsync(string namePart, Expression<Func<T, string>> selector)
         {
-            // selector (məs: x => x.Name) → "Name"
+            
             string propertyName = GetPropertyName(selector);
 
             return await Table

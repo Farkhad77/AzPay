@@ -16,7 +16,7 @@ namespace AzPay.Persistence.Contexts
             {
                 var optionsBuilder = new DbContextOptionsBuilder<AzPayDbContext>();
 
-                // appsettings.json-a bağlı qalmamaq üçün connection stringi burada əl ilə yaz
+                
                 optionsBuilder.UseSqlServer(
                     "Server=.;Database=AzPay2;Trusted_Connection=True;TrustServerCertificate=True;");
 

@@ -18,7 +18,7 @@ namespace AzPay.Domain.Entities
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        // Relations
+        
         public ICollection<Transaction> SentTransactions { get; set; } = new List<Transaction>();
         public ICollection<Transaction> ReceivedTransactions { get; set; } = new List<Transaction>();
         public ICollection<Card> Cards { get; set; } = new List<Card>();

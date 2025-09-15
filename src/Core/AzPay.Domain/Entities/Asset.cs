@@ -9,8 +9,8 @@ namespace AzPay.Domain.Entities
     public class Asset: BaseEntity
     {
        
-        public string Symbol { get; set; }   // Məs: "AAPL", "BTC"
-        public string Name { get; set; }     // Məs: "Apple Inc.", "Bitcoin"
-        public string Type { get; set; }     // "Stock" və ya "Crypto"
+        public string Symbol { get; set; }   
+        public string Name { get; set; }     
+        public string Type { get; set; }     
     }
 }

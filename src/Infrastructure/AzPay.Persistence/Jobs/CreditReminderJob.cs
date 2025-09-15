@@ -24,7 +24,7 @@ namespace AzPay.Persistence.Jobs
         {
             var tomorrow = DateTime.UtcNow.Date.AddDays(1);
 
-            // 1 gün qalan kredilər
+           
             var creditsDue = await _context.Credits
                 .Include(c => c.User)
                 .Where(c => c.DueDate.Date == tomorrow)

@@ -32,10 +32,10 @@ namespace AzPay.Persistence.Configurations
                 .OnDelete(DeleteBehavior.Cascade);
             builder.Property(x => x.ProfitLoss)
         .HasColumnType("decimal(18,4)")
-        .IsRequired(false); // yalnız Sell zamanı dolacaq, null ola bilər
+        .IsRequired(false); 
 
             builder.Property(x => x.Status)
-                .HasConversion<int>() // Enum-u int kimi saxla
+                .HasConversion<int>() 
                 .IsRequired();
 
             builder.Property(x => x.ReferenceCode)

@@ -18,7 +18,7 @@ namespace AzPay.Domain.Entities
         public ICollection<BankAccount> BankAccounts { get; set; } = new List<BankAccount>();
         public ICollection<Card> Cards { get; set; } = new List<Card>();
         public ICollection<Credit> Credits { get; set; } = new List<Credit>();
-        public decimal TradeBalance { get; set; } = 0m; // Trading üçün istifadə edilən balans
+        public decimal TradeBalance { get; set; } = 0m; 
         public DateTime? LastLoginDate { get; set; }
         public ICollection<Trade> Trades { get; set; } = new List<Trade>();
         public ICollection<PortfolioAsset> PortfolioAssets { get; set; } = new List<PortfolioAsset>();

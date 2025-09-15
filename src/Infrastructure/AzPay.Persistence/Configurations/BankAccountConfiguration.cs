@@ -22,7 +22,7 @@ namespace AzPay.Persistence.Configurations
 
             builder.Property(x => x.IBAN)
                 .IsRequired()
-                .HasMaxLength(34); // IBAN max uzunluğu standartda 34 simvoldur
+                .HasMaxLength(34); 
 
             builder.Property(x => x.Balance)
                 .HasColumnType("decimal(18,2)");

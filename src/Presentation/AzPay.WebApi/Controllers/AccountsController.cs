@@ -82,7 +82,7 @@ namespace AzPay.WebApi.Controllers
 
             var options = new DistributedCacheEntryOptions
             {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(60) // JWT expiry ilə uyğunlaşdır
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(60) 
             };
 
             await cache.SetStringAsync($"blacklist_{token}", "true", options);
@@ -94,19 +94,19 @@ namespace AzPay.WebApi.Controllers
         [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.NotFound)]
         public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailDto dto)
         {
-            // OTP yoxla
+            
             var isValid = await _otpService.VerifyOtpByEmailAsync(dto.Email, dto.OtpCode);
             if (!isValid)
                 return BadRequest(new BaseResponse<string>("Invalid or expired OTP", HttpStatusCode.BadRequest));
 
-            // Pending user Redis-dən götür
+            
             var pendingData = await _db.StringGetAsync($"pendinguser:{dto.Email}");
             if (pendingData.IsNullOrEmpty)
                 return NotFound(new BaseResponse<string>("Pending registration not found", HttpStatusCode.NotFound));
 
             var pendingUser = JsonSerializer.Deserialize<PendingUserDto>(pendingData);
 
-            // İstifadəçini DB-yə əlavə et
+           
             var newUser = new User
             {
                 UserName = pendingUser.Email,
@@ -119,14 +119,14 @@ namespace AzPay.WebApi.Controllers
 
             await _userManager.CreateAsync(newUser, pendingUser.Password);
 
-            // Rol əlavə et
+            
             var defaultRole = "User";
             if (!await _roleManager.RoleExistsAsync(defaultRole))
                 await _roleManager.CreateAsync(new IdentityRole(defaultRole));
 
             await _userManager.AddToRoleAsync(newUser, defaultRole);
 
-            // Redis-dən sil
+            
             await _db.KeyDeleteAsync($"pendinguser:{dto.Email}");
 
             return Ok(new BaseResponse<string>("Email confirmed successfully. User created.", HttpStatusCode.OK));

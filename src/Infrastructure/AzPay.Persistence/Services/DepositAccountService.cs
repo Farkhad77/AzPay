@@ -31,7 +31,7 @@ namespace AzPay.Persistence.Services
 
         public async Task<BaseResponse<DepositAccount>> CreateDepositAsync(DepositAccountCreateDto dto, string userId)
         {
-            // 1️⃣ IBAN user-ə aid olduğunu yoxla
+            
             var bankAccount = await _bankAccountRepository.GetByFiltered(
                 b => b.UserId == userId && b.IBAN == dto.IBAN
             ).FirstOrDefaultAsync();
@@ -39,27 +39,27 @@ namespace AzPay.Persistence.Services
             if (bankAccount == null)
                 return new BaseResponse<DepositAccount>("Yanlış IBAN və ya istifadəçiyə aid deyil", HttpStatusCode.BadRequest);
 
-            // 2️⃣ Pul çıxışı (balance yoxlama)
+            
             if (bankAccount.Balance < dto.Amount)
                 return new BaseResponse<DepositAccount>("Bank hesabında kifayət qədər pul yoxdur", HttpStatusCode.BadRequest);
 
             bankAccount.Balance -= dto.Amount;
             _bankAccountRepository.Update(bankAccount);
 
-            // 3️⃣ İllik faiz (məs: 10%)
-            decimal annualInterestRate = 0.10m; // 10%
+            
+            decimal annualInterestRate = 0.10m;
 
-            // 4️⃣ Ümumi faiz hesabla (simple interest, compound deyil)
+          
             int months = (int)dto.Term;
             decimal interest = dto.Amount * annualInterestRate / 12 * months;
 
-            // 5️⃣ Deposit yarat
+            
             var deposit = new DepositAccount
             {
                 UserId = userId,
                 Principal = dto.Amount,
                 Term = dto.Term,
-                InterestRate = annualInterestRate * 100, // % şəklində saxla (10)
+                InterestRate = annualInterestRate * 100, 
                 StartDate = DateTime.UtcNow,
                 EndDate = DateTime.UtcNow.AddMonths(months),
                
@@ -69,7 +69,7 @@ namespace AzPay.Persistence.Services
             await _depositRepository.SaveChangeAsync();
             await _bankAccountRepository.SaveChangeAsync();
 
-            // 6️⃣ Transaction log
+            
             await _transactionRepository.AddAsync(new Transaction
             {
                 UserId = userId,
@@ -90,7 +90,7 @@ namespace AzPay.Persistence.Services
             if (deposit == null)
                 return new BaseResponse<decimal>("Deposit tapılmadı və ya istifadəçiyə aid deyil", HttpStatusCode.NotFound);
 
-            // Bank hesabını tap
+            
             var bankAccount = await _bankAccountRepository.GetByFiltered(
                 b => b.UserId == userId
             ).FirstOrDefaultAsync();
@@ -102,25 +102,25 @@ namespace AzPay.Persistence.Services
 
             if (DateTime.UtcNow < deposit.EndDate)
             {
-                // Vaxtından əvvəl çıxarış → faiz yoxdur + cəza 1%
+                
                 decimal penalty = deposit.Principal * 0.01m;
                 payoutAmount = deposit.Principal - penalty;
             }
             else
             {
-                // Normal çıxarış → əsas + faiz
+                
                 payoutAmount = deposit.Principal + deposit.ExpectedInterest;
             }
 
-            // Bank hesabına pulu əlavə et
+            
             bankAccount.Balance += payoutAmount;
             _bankAccountRepository.Update(bankAccount);
 
-            // Deposit-i bağla (opsional: status saxlamaq)
+            
             deposit.IsClosed = true;
             _depositRepository.Update(deposit);
 
-            // Transaction log
+            
             await _transactionRepository.AddAsync(new Transaction
             {
                 UserId = userId,

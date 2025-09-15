@@ -33,7 +33,7 @@ namespace AzPay.WebApi.Controllers
             return Ok(new { message = "Credit deleted successfully" });
         }
 
-        [HttpPut]
+        [HttpPut("Update")]
         [Authorize(Policy = Permissions.Credit.Update)]
         public async Task<IActionResult> UpdateCredit([FromBody] CreditUpdateDto dto)
         {
@@ -47,7 +47,7 @@ namespace AzPay.WebApi.Controllers
             return Ok(new { message = "Credit updated successfully" });
         }
 
-        [HttpGet]
+        [HttpGet("GetAll")]
         [Authorize(Policy = Permissions.Credit.GetAll)]
         public async Task<IActionResult> GetAll()
         {
@@ -73,7 +73,7 @@ namespace AzPay.WebApi.Controllers
             var credits = await _creditService.GetByUserIdAsync(userId);
             return Ok(credits);
         }
-        [HttpPost]
+        [HttpPost("Create")]
         [Authorize(Policy = Permissions.Credit.Create)]
         public async Task<IActionResult> Create([FromBody] CreditCreateDto dto)
         {

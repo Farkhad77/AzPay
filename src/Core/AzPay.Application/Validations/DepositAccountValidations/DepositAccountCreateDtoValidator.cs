@@ -18,7 +18,7 @@ namespace AzPay.Application.Validations.DepositAccountValidations
                 .LessThanOrEqualTo(100000).WithMessage("Maksimum məbləğ 100,000 AZN ola bilər.");
 
             RuleFor(x => x.Term)
-                .IsInEnum().WithMessage("Yanlış müddət seçilib."); // 3,6,12,18,24 ay yoxlanacaq
+                .IsInEnum().WithMessage("Yanlış müddət seçilib."); 
 
             RuleFor(x => x.IBAN)
                 .NotEmpty().WithMessage("IBAN boş ola bilməz.")

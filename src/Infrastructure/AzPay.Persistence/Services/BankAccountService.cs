@@ -155,7 +155,7 @@ namespace AzPay.Persistence.Services
             _bankAccountRepository.Update(account);
             await _bankAccountRepository.SaveChangeAsync();
 
-            // Transaction log
+            
             var transaction = new Domain.Entities.Transaction
             {
                 Id = Guid.NewGuid(),

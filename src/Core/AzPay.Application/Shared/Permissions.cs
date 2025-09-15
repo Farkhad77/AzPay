@@ -10,19 +10,19 @@ namespace AzPay.Application.Shared
     {
         public static class Card
         {
-            public const string Create = "Card.Create";  //card order edende olur , menasi yoxdu       
-            public const string Block = "Card.Block";//ok
-            public const string Delete = "Card.Delete";//ok
-            public const string GetAll = "Card.GetAll";//ok
-            public const string GetById = "Card.GetById";//ok
-            public const string GetCardByAccountId = "Card.GetCardByAccountId";//ok
-            public const string GetCardByUserId = "Card.GetCardByUserId";//ok
-            public const string GetCardByCardNumber = "Card.GetCardByCardNumber";//ok
-            public const string Update = "Card.Update"; //ok , pincode deyismek ucundu ancaq
-            public const string GetMyCards = "Card.GetMyCards";//ok
-            public const string BlockMyCard = "Card.BlockMyCard";//ok
-            public const string ApproveCard = "Card.ApproveCard";//ok
-            public const string BlockCard = "Card.BlockCard";//ok
+            public const string Create = "Card.Create";        
+            public const string Block = "Card.Block";
+            public const string Delete = "Card.Delete";
+            public const string GetAll = "Card.GetAll";
+            public const string GetById = "Card.GetById";
+            public const string GetCardByAccountId = "Card.GetCardByAccountId";
+            public const string GetCardByUserId = "Card.GetCardByUserId";
+            public const string GetCardByCardNumber = "Card.GetCardByCardNumber";
+            public const string Update = "Card.Update"; 
+            public const string GetMyCards = "Card.GetMyCards";
+            public const string BlockMyCard = "Card.BlockMyCard";
+            public const string ApproveCard = "Card.ApproveCard";
+            public const string BlockCard = "Card.BlockCard";
 
             public static List<string> All = new()
            {
@@ -45,16 +45,16 @@ namespace AzPay.Application.Shared
         public static class BankAccount
         {
             public const string Update = "BankAccount.Update";
-            public const string Create = "BankAccount.Create";//ok
-            public const string Freeze = "BankAccount.Freeze";//ok
-            public const string UnFreeze = "BankAccount.UnFreeze";//ok
-            public const string Delete = "BankAccount.Delete";//ok
-            public const string OrderCard = "BankAccount.OrderCard";//ok
-            public const string Withdraw = "BankAccount.Withdraw";//ok
-            public const string ViewOwnTransactions = "BankAccount.ViewOwnTransactions";//ok
-            public const string GetAll = "BankAccount.GetAll";//ok
-            public const string GetById = "BankAccount.GetById";//ok
-            public const string GetAllByUserId = "BankAccount.GetAllByUserId";//ok
+            public const string Create = "BankAccount.Create";
+            public const string Freeze = "BankAccount.Freeze";
+            public const string UnFreeze = "BankAccount.UnFreeze";
+            public const string Delete = "BankAccount.Delete";
+            public const string OrderCard = "BankAccount.OrderCard";
+            public const string Withdraw = "BankAccount.Withdraw";
+            public const string ViewOwnTransactions = "BankAccount.ViewOwnTransactions";
+            public const string GetAll = "BankAccount.GetAll";
+            public const string GetById = "BankAccount.GetById";
+            public const string GetAllByUserId = "BankAccount.GetAllByUserId";
 
             public static List<string> All = new()
            {
@@ -70,11 +70,11 @@ namespace AzPay.Application.Shared
         }
         public static class Role
         {
-            public const string Create = "Role.Create";//ok
-            public const string Update = "Role.Update";//ok
-            public const string Delete = "Role.Delete";//ok
-            public const string GetAllPermissions = "Role.GetAllPermissions";//ok
-            public const string GetAllRoles = "Role.GetAllRoles";//ok
+            public const string Create = "Role.Create";
+            public const string Update = "Role.Update";
+            public const string Delete = "Role.Delete";
+            public const string GetAllPermissions = "Role.GetAllPermissions";
+            public const string GetAllRoles = "Role.GetAllRoles";
             public static List<string> All = new()
             {
                 Create,
@@ -86,10 +86,10 @@ namespace AzPay.Application.Shared
         }
         public static class User
         {
-            public const string Create = "User.Create";//ok
+            public const string Create = "User.Create";
             public const string ResetPassword = "User.ResetPassword";
-            public const string GetAll = "User.GetAll";//ok
-            public const string GetById = "User.GetById";//ok
+            public const string GetAll = "User.GetAll";
+            public const string GetById = "User.GetById";
             public static List<string> All = new()
             {
                 Create,
@@ -101,18 +101,18 @@ namespace AzPay.Application.Shared
         public static class Transaction
         {
             public const string Create = "Transaction.Create";
-            public const string GetAll = "Transaction.GetAll";//ok
-            public const string GetById = "Transaction.GetById";//ok
-            public const string GetByCardId = "Transaction.GetByCardId";//ok
-            public const string GetByAccountId = "Transaction.GetByAccountId";//ok
-            public const string GetByUserId = "Transaction.GetByUserId";//ok
-            public const string GetMyTransactionsByCardId = "Transaction.GetMyTransactionsByCardId";//ok
-            public const string GetMyTransactionsByAccountId = "Transaction.GetMyTransactionsByAccountId";//ok
-            public const string TransferAccountToAccount = "Transaction.TransferAccountToAccount";//ok
-            public const string TransferCardToCard = "Transaction.TransferCardToCard";//ok
-            public const string CardWithdraw = "Transaction.CardWithdraw";//ok
-            public const string DepositToBankAccount = "Transaction.DepositToBankAccount";//ok
-            public const string DepositToCard = "Transaction.DepositToCard";//ok
+            public const string GetAll = "Transaction.GetAll";
+            public const string GetById = "Transaction.GetById";
+            public const string GetByCardId = "Transaction.GetByCardId";
+            public const string GetByAccountId = "Transaction.GetByAccountId";
+            public const string GetByUserId = "Transaction.GetByUserId";
+            public const string GetMyTransactionsByCardId = "Transaction.GetMyTransactionsByCardId";
+            public const string GetMyTransactionsByAccountId = "Transaction.GetMyTransactionsByAccountId";
+            public const string TransferAccountToAccount = "Transaction.TransferAccountToAccount";
+            public const string TransferCardToCard = "Transaction.TransferCardToCard";
+            public const string CardWithdraw = "Transaction.CardWithdraw";
+            public const string DepositToBankAccount = "Transaction.DepositToBankAccount";
+            public const string DepositToCard = "Transaction.DepositToCard";
 
 
 
@@ -138,13 +138,13 @@ namespace AzPay.Application.Shared
         }
         public static class Credit
         {
-            public const string Delete = "Credit.Delete";//ok
-            public const string Update = "Credit.Update";//ok
+            public const string Delete = "Credit.Delete";
+            public const string Update = "Credit.Update";
             public const string Create = "Credit.Create";
             public const string MyCredits = "Credit.MyCredits";
-            public const string GetAll = "Credit.GetAll";//ok
-            public const string GetById = "Credit.GetById";//ok
-            public const string GetByUserId = "Credit.GetByUserId";//ok
+            public const string GetAll = "Credit.GetAll";
+            public const string GetById = "Credit.GetById";
+            public const string GetByUserId = "Credit.GetByUserId";
 
             public static List<string> All = new()
             {

@@ -51,7 +51,7 @@ namespace AzPay.WebApi.Controllers
 
             return Ok($"Role '{dto.Name}' has been deleted.");
         }
-        [HttpGet] // GET /api/roles
+        [HttpGet] 
         [Authorize(Policy = Permissions.Role.GetAllRoles)]
         public IActionResult GetAllRoles()
         {

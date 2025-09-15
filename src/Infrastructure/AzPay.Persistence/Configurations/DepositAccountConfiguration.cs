@@ -22,11 +22,11 @@ namespace AzPay.Persistence.Configurations
                    .IsRequired();
 
             builder.Property(d => d.Principal)
-                   .HasColumnType("decimal(18,2)") // pul üçün uyğun precision
+                   .HasColumnType("decimal(18,2)") 
                    .IsRequired();
 
             builder.Property(d => d.InterestRate)
-                   .HasColumnType("decimal(5,2)") // məsələn: 5.25% kimi
+                   .HasColumnType("decimal(5,2)") 
                    .IsRequired();
             builder.Property(d => d.Term)
            .HasConversion<int>()

@@ -48,11 +48,11 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("my-cards")]
-        [Authorize] // sadəcə login olan user görə bilər
+        [Authorize] 
         public async Task<IActionResult> GetMyCards()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            // Identity default olaraq NameIdentifier-də saxlayır
+           
 
             if (string.IsNullOrEmpty(userId))
                 return Unauthorized(new { message = "User ID not found in token" });
