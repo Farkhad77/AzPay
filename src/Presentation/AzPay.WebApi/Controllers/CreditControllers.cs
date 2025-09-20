@@ -4,6 +4,7 @@ using AzPay.Application.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace AzPay.WebApi.Controllers
 {
@@ -90,5 +91,14 @@ namespace AzPay.WebApi.Controllers
                 creditId = creditResponse.Data.Id
             });
         }
+        [HttpPost("pay")]
+        [Authorize]
+        public async Task<IActionResult> PayCredit([FromBody] CreditPaymentDto dto)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _creditService.PayCreditAsync(dto, userId);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
     }
 }

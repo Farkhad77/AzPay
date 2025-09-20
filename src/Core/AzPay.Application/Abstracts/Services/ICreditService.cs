@@ -18,5 +18,6 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<List<CreditDto>>> GetAllAsync();
         Task<BaseResponse<CreditDto>> GetByIdAsync(Guid id);
         Task<BaseResponse<List<CreditDto>>> GetByUserIdAsync(string userId);
+        Task<BaseResponse<bool>> PayCreditAsync(CreditPaymentDto dto, string userId);
     }
 }
