@@ -4,6 +4,7 @@ using AzPay.Application.DTOs.CreditDTOs;
 using AzPay.Application.Shared;
 using AzPay.Domain.Entities;
 using AzPay.Persistence.Contexts;
+using AzPay.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -17,10 +18,16 @@ namespace AzPay.Persistence.Services
     public class CreditService : ICreditService
     {
         private readonly IRepository<Credit> _creditRepository;
+        private readonly IRepository<Card> _cardRepository;
+        private readonly IRepository<BankAccount> _bankAccountRepository;
 
-        public CreditService(IRepository<Credit> creditRepository)
+        public CreditService(IRepository<Credit> creditRepository,
+            IRepository<Card> cardRepository,
+            IRepository<BankAccount> bankAccountRepository)
         {
             _creditRepository = creditRepository;
+            _cardRepository = cardRepository;
+            _bankAccountRepository = bankAccountRepository;
         }
 
         public async Task<BaseResponse<Credit>> CreateAsync(CreditCreateDto dto)
@@ -121,6 +128,63 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<List<CreditDto>>(credits, "User credits retrieved successfully", HttpStatusCode.OK);
         }
+        public async Task<BaseResponse<bool>> PayCreditAsync(CreditPaymentDto dto, string userId)
+        {
+            var credit = await _creditRepository.GetByIdAsync(dto.CreditId);
+            if (credit == null)
+                return new BaseResponse<bool>("Credit not found", HttpStatusCode.NotFound);
+
+            if (credit.PayableAmount <= 0)
+                return new BaseResponse<bool>("Credit is already fully paid", HttpStatusCode.BadRequest);
+
+            if (dto.Amount <= 0)
+                return new BaseResponse<bool>("Invalid amount", HttpStatusCode.BadRequest);
+
+            if (dto.Amount > credit.PayableAmount)
+                return new BaseResponse<bool>("Payment exceeds payable amount", HttpStatusCode.BadRequest);
+
+            // BankAccount ilə ödəniş
+            if (dto.BankAccountId.HasValue)
+            {
+                var bankAccount = await _bankAccountRepository.GetByIdAsync(dto.BankAccountId.Value);
+                if (bankAccount == null || bankAccount.UserId != userId)
+                    return new BaseResponse<bool>("Bank account not found or not owned by user", HttpStatusCode.Forbidden);
+
+                if (bankAccount.Balance < dto.Amount)
+                    return new BaseResponse<bool>("Insufficient balance", HttpStatusCode.BadRequest);
+
+                bankAccount.Balance -= dto.Amount;
+                _bankAccountRepository.Update(bankAccount);
+            }
+            // Card ilə ödəniş
+            else if (dto.CardId.HasValue)
+            {
+                var card = await _cardRepository.GetByIdAsync(dto.CardId.Value);
+                if (card == null || card.UserId != userId)
+                    return new BaseResponse<bool>("Card not found or not owned by user", HttpStatusCode.Forbidden);
+
+                if (card.Balance < dto.Amount)
+                    return new BaseResponse<bool>("Insufficient balance", HttpStatusCode.BadRequest);
+
+                card.Balance -= dto.Amount;
+                _cardRepository.Update(card);
+            }
+            else
+            {
+                return new BaseResponse<bool>("Either BankAccountId or CardId must be provided", HttpStatusCode.BadRequest);
+            }
+
+            // Credit borcunu azalt
+            credit.PayableAmount -= dto.Amount;
+            _creditRepository.Update(credit);
+
+            await _creditRepository.SaveChangeAsync();
+            await _bankAccountRepository.SaveChangeAsync();
+            await _cardRepository.SaveChangeAsync();
+
+            return new BaseResponse<bool>(true, "Payment successful", HttpStatusCode.OK);
+        }
+
     }
 
 }
