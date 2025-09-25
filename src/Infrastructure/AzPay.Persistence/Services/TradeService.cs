@@ -62,6 +62,7 @@ namespace AzPay.Persistence.Services
 
             var price = await _priceService.GetPriceAsync(dto.Symbol);
 
+            var totalCost = price * dto.Quantity;
             var trade = new Trade
             {
                 UserId = userId,
@@ -73,16 +74,16 @@ namespace AzPay.Persistence.Services
                 Status = TradeStatus.Completed
             };
 
-            if (user.TradeBalance < price * dto.Quantity)
+            if (user.TradeBalance < totalCost)
             {
                 trade.Status = TradeStatus.Failed;
             }
             else
             {
-                
-                user.TradeBalance -= price * dto.Quantity;
+                // Balansı çıx
+                user.TradeBalance -= totalCost;
 
-                
+                // Portfeli yenilə
                 var portfolio = await _context.PortfolioAssets
                     .FirstOrDefaultAsync(p => p.UserId == user.Id && p.AssetId == asset.Id);
 
@@ -99,7 +100,7 @@ namespace AzPay.Persistence.Services
                 }
                 else
                 {
-                    var totalValue = portfolio.AveragePrice * portfolio.Quantity + price * dto.Quantity;
+                    var totalValue = portfolio.AveragePrice * portfolio.Quantity + totalCost;
                     portfolio.Quantity += dto.Quantity;
                     portfolio.AveragePrice = totalValue / portfolio.Quantity;
                     _context.PortfolioAssets.Update(portfolio);
@@ -124,18 +125,9 @@ namespace AzPay.Persistence.Services
         }
 
 
+
         public async Task<TradeResponseDto> SellTradeAsync(string userId, TradeSellRequestDto dto)
         {
-            var trade = await _context.Trades
-                .Include(t => t.Asset)
-                .FirstOrDefaultAsync(t => t.Id == dto.TradeId);
-
-            if (trade == null || trade.UserId != userId)
-                throw new Exception("Trade not found or not authorized.");
-
-            if (trade.Type != TradeType.Buy || trade.Status != TradeStatus.Completed)
-                throw new Exception("Only completed BUY trades can be sold.");
-
             var user = await _context.Users
                 .Include(u => u.PortfolioAssets)
                 .FirstOrDefaultAsync(u => u.Id == userId);
@@ -143,27 +135,30 @@ namespace AzPay.Persistence.Services
             if (user == null)
                 throw new Exception("User not found.");
 
-            var portfolio = user.PortfolioAssets.FirstOrDefault(p => p.AssetId == trade.AssetId);
-            if (portfolio == null || portfolio.Quantity < trade.Quantity)
+            var asset = await _context.Assets.FirstOrDefaultAsync(a => a.Symbol == dto.Symbol);
+            if (asset == null)
+                throw new Exception("Asset not found.");
+
+            var portfolio = user.PortfolioAssets.FirstOrDefault(p => p.AssetId == asset.Id);
+            if (portfolio == null || portfolio.Quantity < dto.Quantity)
                 throw new Exception("Not enough assets to sell.");
 
-            var price = await _priceService.GetPriceAsync(trade.Asset.Symbol);
+            var price = await _priceService.GetPriceAsync(dto.Symbol);
 
             var sellTrade = new Trade
             {
                 UserId = userId,
-                AssetId = trade.AssetId,
-                Quantity = trade.Quantity,
+                AssetId = asset.Id,
+                Quantity = dto.Quantity,
                 Price = price,
                 TradeDate = DateTime.UtcNow,
                 Type = TradeType.Sell,
                 Status = TradeStatus.Completed,
-                ProfitLoss = (price - trade.Price) * trade.Quantity
-                
+                ProfitLoss = (price - portfolio.AveragePrice) * dto.Quantity
             };
 
-           
-            portfolio.Quantity -= trade.Quantity;
+            // Portfel miqdarı azaldılır
+            portfolio.Quantity -= dto.Quantity;
             if (portfolio.Quantity <= 0)
             {
                 _context.PortfolioAssets.Remove(portfolio);
@@ -173,8 +168,8 @@ namespace AzPay.Persistence.Services
                 _context.PortfolioAssets.Update(portfolio);
             }
 
-           
-            user.TradeBalance += price * trade.Quantity;
+            // Balansı artır
+            user.TradeBalance += price * dto.Quantity;
 
             _context.Trades.Add(sellTrade);
             _context.Users.Update(user);
@@ -183,7 +178,7 @@ namespace AzPay.Persistence.Services
             return new TradeResponseDto
             {
                 TradeId = sellTrade.Id,
-                Symbol = trade.Asset.Symbol,
+                Symbol = asset.Symbol,
                 Quantity = sellTrade.Quantity,
                 Price = sellTrade.Price,
                 TradeDate = sellTrade.TradeDate,
