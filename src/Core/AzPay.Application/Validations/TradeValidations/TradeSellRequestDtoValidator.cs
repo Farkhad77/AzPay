@@ -12,8 +12,10 @@ namespace AzPay.Application.Validations.TradeValidations
     {
         public TradeSellRequestDtoValidator()
         {
-            RuleFor(x => x.TradeId)
-                .NotEmpty().WithMessage("Trade ID boş ola bilməz.");
+            RuleFor(x => x.Symbol)
+                .NotEmpty().WithMessage("Symbol boş ola bilməz.");
+            RuleFor(x => x.Quantity)
+               .GreaterThan(0).WithMessage("Quantity 0 dan boyuk olmalidi");
         }
     }
 }
