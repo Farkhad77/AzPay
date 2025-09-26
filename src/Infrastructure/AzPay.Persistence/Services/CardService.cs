@@ -25,9 +25,16 @@ namespace AzPay.Persistence.Services
             _cardRepository = cardRepository;
         }
 
-        public async Task<BaseResponse<List<CardDto>>> GetAllAsync()
+        public async Task<BaseResponse<PagedResponse<CardDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
-            var cards = await _cardRepository.GetAll()
+            var query = _cardRepository.GetAll();
+
+            var totalRecords = await query.CountAsync();
+
+            var cards = await query
+                .OrderBy(c => c.CreatedAt) // optional sıralama
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .Select(c => new CardDto
                 {
                     Id = c.Id,
@@ -41,9 +48,11 @@ namespace AzPay.Persistence.Services
                 .ToListAsync();
 
             if (!cards.Any())
-                return new BaseResponse<List<CardDto>>("No cards found", HttpStatusCode.NotFound);
+                return new BaseResponse<PagedResponse<CardDto>>("No cards found", HttpStatusCode.NotFound);
 
-            return new BaseResponse<List<CardDto>>(cards, "Cards retrieved successfully", HttpStatusCode.OK);
+            var pagedResponse = new PagedResponse<CardDto>(cards, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<CardDto>>(pagedResponse, "Cards retrieved successfully", HttpStatusCode.OK);
         }
 
         public async Task<BaseResponse<CardDto>> GetByIdAsync(Guid id)

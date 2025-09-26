@@ -40,18 +40,24 @@ namespace AzPay.Persistence.Services
             _cardRepository = cardRepository;
         }
 
-        public async Task<BaseResponse<List<TransactionDto>>> GetAllAsync()
+        public async Task<BaseResponse<PagedResponse<TransactionDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
-            var transactions = await _transactionRepository
-                .GetAllFiltered(
-                    include: new Expression<Func<Transaction, object>>[]
-                    {
-                t => t.FromAccount,
-                t => t.ToAccount,
-                t => t.FromCard,
-                t => t.ToCard
-                    }
-                )
+            var query = _transactionRepository.GetAllFiltered(
+                include: new Expression<Func<Transaction, object>>[]
+                {
+            t => t.FromAccount,
+            t => t.ToAccount,
+            t => t.FromCard,
+            t => t.ToCard
+                }
+            );
+
+            var totalRecords = await query.CountAsync();
+
+            var transactions = await query
+                .OrderByDescending(t => t.CreatedAt) // ən son əməliyyatlar öndə
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             var dtoList = transactions.Select(t => new TransactionDto
@@ -67,7 +73,9 @@ namespace AzPay.Persistence.Services
                 Description = t.Description
             }).ToList();
 
-            return new BaseResponse<List<TransactionDto>>("Transactions:", dtoList, HttpStatusCode.OK);
+            var pagedResponse = new PagedResponse<TransactionDto>(dtoList, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<TransactionDto>>(pagedResponse, "Transactions:", HttpStatusCode.OK);
         }
 
         public async Task<BaseResponse<TransactionDto>> GetByIdAsync(Guid id)

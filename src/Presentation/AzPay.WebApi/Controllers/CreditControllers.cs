@@ -48,13 +48,14 @@ namespace AzPay.WebApi.Controllers
             return Ok(new { message = "Credit updated successfully" });
         }
 
-        [HttpGet("GetAll")]
+        [HttpGet("get-all")]
         [Authorize(Policy = Permissions.Credit.GetAll)]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
-            var credits = await _creditService.GetAllAsync();
-            return Ok(credits);
+            var response = await _creditService.GetAllAsync(pageNumber, pageSize);
+            return StatusCode((int)response.StatusCode, response);
         }
+
 
         [HttpGet("{id:guid}")]
         [Authorize(Policy = Permissions.Credit.GetById)]

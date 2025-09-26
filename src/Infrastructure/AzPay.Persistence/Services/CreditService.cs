@@ -75,9 +75,16 @@ namespace AzPay.Persistence.Services
             return new BaseResponse<bool>(true, "Credit updated successfully", HttpStatusCode.OK);
         }
 
-        public async Task<BaseResponse<List<CreditDto>>> GetAllAsync()
+        public async Task<BaseResponse<PagedResponse<CreditDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
-            var credits = await _creditRepository.GetAll()
+            var query = _creditRepository.GetAll();
+
+            var totalRecords = await query.CountAsync();
+
+            var credits = await query
+                .OrderByDescending(c => c.IssuedAtUtc) // ən son verilən krediti önə çəkmək üçün
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .Select(c => new CreditDto
                 {
                     Id = c.Id,
@@ -85,12 +92,15 @@ namespace AzPay.Persistence.Services
                     IssuedAtUtc = c.IssuedAtUtc,
                     TotalAmount = c.TotalAmount,
                     PayableAmount = c.PayableAmount
-                }).ToListAsync();
+                })
+                .ToListAsync();
 
             if (!credits.Any())
-                return new BaseResponse<List<CreditDto>>("No credits found", HttpStatusCode.NotFound);
+                return new BaseResponse<PagedResponse<CreditDto>>("No credits found", HttpStatusCode.NotFound);
 
-            return new BaseResponse<List<CreditDto>>(credits, "Credits retrieved successfully", HttpStatusCode.OK);
+            var pagedResponse = new PagedResponse<CreditDto>(credits, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<CreditDto>>(pagedResponse, "Credits retrieved successfully", HttpStatusCode.OK);
         }
 
         public async Task<BaseResponse<CreditDto>> GetByIdAsync(Guid id)

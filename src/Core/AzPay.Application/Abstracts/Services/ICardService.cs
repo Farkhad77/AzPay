@@ -10,7 +10,7 @@ namespace AzPay.Application.Abstracts.Services
 {
     public interface ICardService
     {
-        Task<BaseResponse<List<CardDto>>> GetAllAsync();
+        Task<BaseResponse<PagedResponse<CardDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10);
         Task<BaseResponse<CardDto>> GetByIdAsync(Guid id);
         Task<BaseResponse<List<CardDto>>> GetByBankAccountIdAsync(Guid bankAccountId);
         Task<BaseResponse<List<CardDto>>> GetByUserIdAsync(string userId);

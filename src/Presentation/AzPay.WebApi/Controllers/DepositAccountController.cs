@@ -53,12 +53,13 @@ namespace AzPay.WebApi.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
         [HttpGet("all")]
-        [Authorize(Policy = Permissions.DepositAccount.GetAllDeposits)] 
-        public async Task<IActionResult> GetAllDeposits()
+        [Authorize(Policy = Permissions.DepositAccount.GetAllDeposits)]
+        public async Task<IActionResult> GetAllDeposits([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
-            var response = await _depositService.GetAllDepositsAsync();
-            return Ok(response);
+            var response = await _depositService.GetAllDepositsAsync(pageNumber, pageSize);
+            return StatusCode((int)response.StatusCode, response);
         }
+
 
         [HttpGet("{id}")]
         [Authorize(Policy = Permissions.DepositAccount.GetDepositById)]
