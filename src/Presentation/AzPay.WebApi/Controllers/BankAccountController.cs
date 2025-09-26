@@ -66,12 +66,13 @@ namespace AzPay.WebApi.Controllers
         }
 
         [HttpGet]
-        [Authorize(Policy = Permissions.BankAccount.GetAll)] 
-        public async Task<IActionResult> GetAll()
+        [Authorize(Policy = Permissions.BankAccount.GetAll)]
+        public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
-            var response = await _bankAccountService.GetAllAsync();
+            var response = await _bankAccountService.GetAllAsync(pageNumber, pageSize);
             return StatusCode((int)response.StatusCode, response);
         }
+
         [HttpGet("{id:guid}")]
         [Authorize(Policy = Permissions.BankAccount.GetById)] 
         public async Task<IActionResult> GetById(Guid id)

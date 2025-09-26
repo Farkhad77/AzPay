@@ -26,12 +26,15 @@ namespace AzPay.WebApi.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        [Authorize(Policy = Permissions.Transaction.GetAll)]
+        public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
-            var response = await _transactionService.GetAllAsync();
+            var response = await _transactionService.GetAllAsync(pageNumber, pageSize);
             return StatusCode((int)response.StatusCode, response);
         }
+
         [HttpGet("{id}")]
+        [Authorize(Policy = Permissions.Transaction.GetById)]
         public async Task<IActionResult> GetById(Guid id)
         {
             var response = await _transactionService.GetByIdAsync(id);

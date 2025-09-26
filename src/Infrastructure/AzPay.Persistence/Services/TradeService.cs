@@ -319,12 +319,19 @@ namespace AzPay.Persistence.Services
         }
 
 
-        public async Task<BaseResponse<List<TradeDto>>> GetAllAsync()
+        public async Task<BaseResponse<PagedResponse<TradeDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
-            var trades = await _context.Trades
+            var query = _context.Trades
                 .Include(t => t.User)
                 .Include(t => t.Asset)
-                .AsNoTracking()
+                .AsNoTracking();
+
+            var totalRecords = await query.CountAsync();
+
+            var trades = await query
+                .OrderByDescending(t => t.TradeDate) // ən son treydlər öndə
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .Select(trade => new TradeDto
                 {
                     UserId = trade.UserId,
@@ -350,8 +357,11 @@ namespace AzPay.Persistence.Services
                 })
                 .ToListAsync();
 
-            return new BaseResponse<List<TradeDto>>(trades, "Trade siyahısı uğurla gətirildi", HttpStatusCode.OK);
+            var pagedResponse = new PagedResponse<TradeDto>(trades, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<TradeDto>>(pagedResponse, "Trade siyahısı uğurla gətirildi", HttpStatusCode.OK);
         }
+
 
 
     }

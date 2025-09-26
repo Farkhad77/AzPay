@@ -13,7 +13,7 @@ namespace AzPay.Application.Abstracts.Services
     {
         Task<BaseResponse<DepositAccount>> CreateDepositAsync(DepositAccountCreateDto dto, string userId);
         Task<BaseResponse<decimal>> WithdrawDepositAsync(Guid depositaccountId, string userId);
-        Task<BaseResponse<IEnumerable<DepositAccount>>> GetAllDepositsAsync();
+        Task<BaseResponse<PagedResponse<DepositAccount>>> GetAllDepositsAsync(int pageNumber = 1, int pageSize = 10);
         Task<BaseResponse<DepositAccount>> GetDepositByIdAsync(Guid depositId);
         Task<BaseResponse<IEnumerable<DepositAccount>>> GetDepositsByUserIdAsync(string userId);
         Task<BaseResponse<IEnumerable<DepositAccount>>> GetMyDepositsAsync(string userId);

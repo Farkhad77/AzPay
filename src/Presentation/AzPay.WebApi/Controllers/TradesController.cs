@@ -98,11 +98,12 @@ namespace AzPay.WebApi.Controllers
         }
         [HttpGet("all")]
         [Authorize(Policy = Permissions.Trade.GetAllTrades)]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
-            var response = await _tradeService.GetAllAsync();
+            var response = await _tradeService.GetAllAsync(pageNumber, pageSize);
             return StatusCode((int)response.StatusCode, response);
         }
+
     }
 
 }

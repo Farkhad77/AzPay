@@ -21,11 +21,12 @@ namespace AzPay.WebApi.Controllers
 
         [HttpGet("get-all")]
         [Authorize(Policy = Permissions.Card.GetAll)]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
         {
-            var response = await _cardService.GetAllAsync();
+            var response = await _cardService.GetAllAsync(pageNumber, pageSize);
             return StatusCode((int)response.StatusCode, response);
         }
+
         [HttpGet("{id:guid}")]
         [Authorize(Policy = Permissions.Card.GetById)]
         public async Task<IActionResult> GetById(Guid id)

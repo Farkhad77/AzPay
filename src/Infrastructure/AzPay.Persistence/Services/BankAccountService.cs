@@ -80,9 +80,16 @@ namespace AzPay.Persistence.Services
             return new BaseResponse<bool>(true, "Bank account deleted successfully", HttpStatusCode.OK);
         }
 
-        public async Task<BaseResponse<List<BankAccountDto>>> GetAllAsync()
+        public async Task<BaseResponse<PagedResponse<BankAccountDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
-            var accounts = await _bankAccountRepository.GetAll()
+            var query = _bankAccountRepository.GetAll();
+
+            var totalRecords = await query.CountAsync();
+
+            var accounts = await query
+                .OrderBy(b => b.CreatedAt) // sıralama (optional)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .Select(b => new BankAccountDto
                 {
                     Id = b.Id,
@@ -93,10 +100,13 @@ namespace AzPay.Persistence.Services
                 }).ToListAsync();
 
             if (!accounts.Any())
-                return new BaseResponse<List<BankAccountDto>>("No bank accounts found", HttpStatusCode.NotFound);
+                return new BaseResponse<PagedResponse<BankAccountDto>>("No bank accounts found", HttpStatusCode.NotFound);
 
-            return new BaseResponse<List<BankAccountDto>>(accounts, "Bank accounts retrieved successfully", HttpStatusCode.OK);
+            var pagedResponse = new PagedResponse<BankAccountDto>(accounts, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<BankAccountDto>>(pagedResponse, "Bank accounts retrieved successfully", HttpStatusCode.OK);
         }
+
 
         public async Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id)
         {

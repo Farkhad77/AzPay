@@ -14,7 +14,7 @@ namespace AzPay.Application.Abstracts.Services
     {
         Task<BaseResponse<BankAccountDto>> CreateAsync(BankAccountCreateDto dto);
         Task<BaseResponse<bool>> DeleteAsync(BankAccountDeleteDto dto);
-        Task<BaseResponse<List<BankAccountDto>>> GetAllAsync();
+        Task<BaseResponse<PagedResponse<BankAccountDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10);
         Task<BaseResponse<BankAccountDto>> GetByIdAsync(Guid id);
         Task<BaseResponse<List<BankAccountDto>>> GetByUserIdAsync(string userId);
         Task<BaseResponse<string>> WithdrawAsync(string userId, BankAccountWithdrawDto dto);

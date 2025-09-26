@@ -135,11 +135,26 @@ namespace AzPay.Persistence.Services
 
             return new BaseResponse<decimal>( "Deposit bağlandı, vəsait geri ödəndi", payoutAmount,HttpStatusCode.OK);
         }
-        public async Task<BaseResponse<IEnumerable<DepositAccount>>> GetAllDepositsAsync()
+        public async Task<BaseResponse<PagedResponse<DepositAccount>>> GetAllDepositsAsync(int pageNumber = 1, int pageSize = 10)
         {
-            var deposits = await _depositRepository.GetAll().ToListAsync();
-            return new BaseResponse<IEnumerable<DepositAccount>>( "Bütün depositlər gətirildi",deposits,HttpStatusCode.OK);
+            var query = _depositRepository.GetAll();
+
+            var totalRecords = await query.CountAsync();
+
+            var deposits = await query
+                .OrderByDescending(d => d.CreatedAt) // ən son açılan depozitləri önə gətir
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            if (!deposits.Any())
+                return new BaseResponse<PagedResponse<DepositAccount>>("Heç bir deposit tapılmadı", HttpStatusCode.NotFound);
+
+            var pagedResponse = new PagedResponse<DepositAccount>(deposits, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<DepositAccount>>(pagedResponse, "Bütün depositlər gətirildi", HttpStatusCode.OK);
         }
+
 
         public async Task<BaseResponse<DepositAccount>> GetDepositByIdAsync(Guid depositId)
         {
