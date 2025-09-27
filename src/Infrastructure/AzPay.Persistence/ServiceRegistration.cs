@@ -40,8 +40,9 @@ namespace AzPay.Persistence
             services.AddScoped<IPriceService, PriceService>();
             services.AddScoped<ITradeService, TradeService>();
             services.AddScoped<IDepositService, DepositService>();
+            services.AddScoped<IPortfolioAssetService, PortfolioAssetService>();
 
-           
+
 
             #endregion
             #region Jobs
