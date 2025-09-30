@@ -1,4 +1,5 @@
 ﻿using AzPay.Application.DTOs.CardDTOs;
+using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
 using System;
 using System.Collections.Generic;
@@ -20,6 +21,11 @@ namespace AzPay.Application.Abstracts.Services
         Task<BaseResponse<string>> BlockAsync(Guid cardId);
         Task<BaseResponse<string>> BlockMyCardAsync(Guid cardId, string userId);
         Task<BaseResponse<string>> UpdatePinCodeAsync(Guid cardId, string userId, string newPinCode);
+        Task<BaseResponse<List<TransactionDto>>> GetMyCardTransactionsAsync(Guid cardId, string userId);
+        Task<BaseResponse<PagedResponse<TransactionDto>>> GetCardTransactionsForAdminAsync(
+        Guid cardId,
+        int pageNumber = 1,
+        int pageSize = 10);
     }
 
 }

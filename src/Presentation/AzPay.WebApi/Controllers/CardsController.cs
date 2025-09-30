@@ -104,5 +104,27 @@ namespace AzPay.WebApi.Controllers
             var response = await _cardService.UpdatePinCodeAsync(cardId, userId, dto.NewPinCode);
             return StatusCode((int)response.StatusCode, response);
         }
+        [HttpGet("{cardId}/transactions")]
+        [Authorize] // Token tələb olunur
+        public async Task<IActionResult> GetMyCardTransactions(Guid cardId)
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized("User not identified");
+
+            var response = await _cardService.GetMyCardTransactionsAsync(cardId, userId);
+
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpGet("{cardId}/transactions/admin")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> GetCardTransactionsForAdmin(Guid cardId, int pageNumber = 1, int pageSize = 10)
+        {
+            var response = await _cardService.GetCardTransactionsForAdminAsync(cardId, pageNumber, pageSize);
+
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+
     }
 }
