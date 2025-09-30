@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using AzPay.Application.DTOs.PortfolioAssetDto;
+using FluentValidation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
