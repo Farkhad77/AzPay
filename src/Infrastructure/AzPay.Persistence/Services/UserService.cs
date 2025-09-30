@@ -54,6 +54,72 @@ namespace AzPay.Persistence.Services
             _db = redis.GetDatabase();
 
         }
+        public async Task<BaseResponse<PagedResponse<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
+        {
+            var query = _userManager.Users;
+
+            var totalRecords = await query.CountAsync();
+
+            var users = await query
+                .OrderBy(u => u.UserName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    PersonalNO = u.PersonalNO,
+                    FullName = u.FullName,
+                    Email = u.Email,
+                    TradeBalance = u.TradeBalance,
+                    LastLoginDate = u.LastLoginDate
+                })
+                .ToListAsync();
+
+            if (!users.Any())
+                return new BaseResponse<PagedResponse<UserDto>>("No users found", HttpStatusCode.NotFound);
+
+            var pagedResponse = new PagedResponse<UserDto>(users, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<UserDto>>(pagedResponse, "Users retrieved successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<UserDto>> GetByIdAsync(string id)
+        {
+            var user = await _userManager.Users
+                .Where(u => u.Id == id)
+                .Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    PersonalNO = u.PersonalNO,
+                    FullName = u.FullName,
+                    Email = u.Email,
+                    TradeBalance = u.TradeBalance,
+                    LastLoginDate = u.LastLoginDate
+                })
+                .FirstOrDefaultAsync();
+
+            if (user == null)
+                return new BaseResponse<UserDto>("User not found", HttpStatusCode.NotFound);
+
+            return new BaseResponse<UserDto>(user, "User retrieved successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> DeleteAsync(string id)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+
+            if (user == null)
+                return new BaseResponse<string>("User not found", HttpStatusCode.NotFound);
+
+            var result = await _userManager.DeleteAsync(user);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                return new BaseResponse<string>($"Failed to delete user: {errors}", HttpStatusCode.BadRequest);
+            }
+
+            return new BaseResponse<string>("User deleted successfully", HttpStatusCode.OK);
+        }
 
         public async Task<BaseResponse<string>> RegisterAsync(UserRegisterDto dto)
         {

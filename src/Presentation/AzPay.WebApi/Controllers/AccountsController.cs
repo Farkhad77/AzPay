@@ -72,22 +72,64 @@ namespace AzPay.WebApi.Controllers
             var result = await _userService.RefreshTokenAsync(dto);
             return StatusCode((int)result.StatusCode, result);
         }
+        /* [HttpPost("logout")]
+         [Authorize]
+         public async Task<IActionResult> Logout([FromServices] IDistributedCache cache)
+         {
+             var token = Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
+             if (string.IsNullOrEmpty(token))
+                 return BadRequest("Token not found");
+
+             var options = new DistributedCacheEntryOptions
+             {
+                 AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(60) 
+             };
+
+             await cache.SetStringAsync($"blacklist_{token}", "true", options);
+             return Ok(new { message = "Logged out successfully" });
+         }*/
         [HttpPost("logout")]
         [Authorize]
-        public async Task<IActionResult> Logout([FromServices] IDistributedCache cache)
+        public async Task<IActionResult> Logout(
+     [FromServices] IDistributedCache cache,
+     [FromServices] UserManager<User> userManager)
         {
             var token = Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
             if (string.IsNullOrEmpty(token))
                 return BadRequest("Token not found");
 
+            // Access Token-i blacklist-ə əlavə et
             var options = new DistributedCacheEntryOptions
             {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(60) 
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(60) // Access token müddəti qədər
             };
+            await cache.SetStringAsync($"blacklist_access_{token}", "true", options);
 
-            await cache.SetStringAsync($"blacklist_{token}", "true", options);
+            // User-i tap (id-ni claim-lərdən oxuya bilərik)
+            var userId = User.FindFirst("sub")?.Value ?? User.FindFirst("id")?.Value;
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var user = await userManager.FindByIdAsync(userId);
+                if (user != null && !string.IsNullOrEmpty(user.RefreshToken))
+                {
+                    // Refresh token-i də blacklist-ə at
+                    var refreshOptions = new DistributedCacheEntryOptions
+                    {
+                        AbsoluteExpiration = user.ExpiryDate // refresh token expiry ilə uyğun
+                    };
+
+                    await cache.SetStringAsync($"blacklist_refresh_{user.RefreshToken}", "true", refreshOptions);
+
+                    // DB-də refresh tokeni silmək də yaxşı təcrübədir
+                    user.RefreshToken = null;
+                    user.ExpiryDate = null;
+                    await userManager.UpdateAsync(user);
+                }
+            }
+
             return Ok(new { message = "Logged out successfully" });
         }
+
         [HttpPost("confirm-email")]
         [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.OK)]
         [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.BadRequest)]
@@ -131,6 +173,29 @@ namespace AzPay.WebApi.Controllers
 
             return Ok(new BaseResponse<string>("Email confirmed successfully. User created.", HttpStatusCode.OK));
         }
+        [HttpGet("get-all")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
+        {
+            var response = await _userService.GetAllAsync(pageNumber, pageSize);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpGet("get-by-id/{id}")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> GetById(string id)
+        {
+            var response = await _userService.GetByIdAsync(id);
+            return StatusCode((int)response.StatusCode, response);
+        }
+        [HttpDelete("delete/{id}")]
+        [Authorize(Roles = "Admin,Moderator")]
+        public async Task<IActionResult> Delete(string id)
+        {
+            var response = await _userService.DeleteAsync(id);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
 
 
 

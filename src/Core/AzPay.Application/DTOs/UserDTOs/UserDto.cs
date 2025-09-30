@@ -11,5 +11,8 @@ namespace AzPay.Application.DTOs.UserDTOs
         public string Id { get; set; }
         public string FullName { get; set; }   
         public string Email { get; set; }
+        public string PersonalNO { get; set; }
+        public decimal TradeBalance { get; set; }
+        public DateTime? LastLoginDate { get; set; }
     }
 }
