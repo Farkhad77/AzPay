@@ -1,15 +1,18 @@
 ﻿using AzPay.Application.Abstracts.Repositories;
 using AzPay.Application.Abstracts.Services;
 using AzPay.Application.DTOs.CardDTOs;
+using AzPay.Application.DTOs.TransactionDTOs;
 using AzPay.Application.Shared;
 using AzPay.Application.Shared.Helpers;
 using AzPay.Domain.Entities;
 using AzPay.Domain.Enums;
 using AzPay.Persistence.Contexts;
+using AzPay.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
@@ -19,11 +22,94 @@ namespace AzPay.Persistence.Services
     public class CardService : ICardService
     {
         private readonly IRepository<Card> _cardRepository;
+        private readonly IRepository<Transaction> _transactionRepository;
 
-        public CardService(IRepository<Card> cardRepository)
+        public CardService(IRepository<Card> cardRepository, IRepository<Transaction> transactionRepository)
         {
             _cardRepository = cardRepository;
+            _transactionRepository = transactionRepository;
         }
+        public async Task<BaseResponse<List<TransactionDto>>> GetMyCardTransactionsAsync(Guid cardId, string userId)
+        {
+            var card = await _cardRepository.GetByIdAsync(cardId);
+
+            if (card == null)
+                return new BaseResponse<List<TransactionDto>>("Card not found", HttpStatusCode.NotFound);
+
+            if (card.UserId != userId)
+                return new BaseResponse<List<TransactionDto>>("You are not authorized to view transactions for this card", HttpStatusCode.Forbidden);
+
+            // Transactionları çəkirik (repository-nin sənə uyğun implementasiyasına görə dəyişə bilər)
+            var transactions = await _transactionRepository.GetByFiltered(
+                t => t.FromCardId == cardId || t.ToCardId == cardId,
+                include: new Expression<Func<Transaction, object>>[]
+                {
+            t => t.FromCard,
+            t => t.ToCard
+                }
+            ).Select(t => new TransactionDto
+            {
+                Id = t.Id,
+                Amount = t.Amount,
+                CreatedAt = t.CreatedAt,
+                FromCardId = t.FromCardId,
+                ToCardId = t.ToCardId,
+                FromAccountId = t.FromAccountId,
+                ToAccountId = t.ToAccountId,
+              
+            }).ToListAsync();
+
+            if (!transactions.Any())
+                return new BaseResponse<List<TransactionDto>>("No transactions found for this card", HttpStatusCode.NotFound);
+
+            return new BaseResponse<List<TransactionDto>>(transactions, "Card transactions retrieved successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<PagedResponse<TransactionDto>>> GetCardTransactionsForAdminAsync(
+        Guid cardId,
+        int pageNumber = 1,
+        int pageSize = 10)
+        {
+            var card = await _cardRepository.GetByIdAsync(cardId);
+
+            if (card == null)
+                return new BaseResponse<PagedResponse<TransactionDto>>("Card not found", HttpStatusCode.NotFound);
+
+            var query = _transactionRepository.GetByFiltered(
+                t => t.FromCardId == cardId || t.ToCardId == cardId,
+                include: new Expression<Func<Transaction, object>>[]
+                {
+            t => t.FromCard,
+            t => t.ToCard
+                }
+            );
+
+            var totalRecords = await query.CountAsync();
+
+            var transactions = await query
+                .OrderByDescending(t => t.CreatedAt) // ən yenilər birinci gəlsin
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(t => new TransactionDto
+                {
+                    Id = t.Id,
+                    Amount = t.Amount,
+                    CreatedAt = t.CreatedAt,
+                    FromCardId = t.FromCardId,
+                    ToCardId = t.ToCardId,
+                    FromAccountId = t.FromAccountId,
+                    ToAccountId = t.ToAccountId,
+                   
+                })
+                .ToListAsync();
+
+            if (!transactions.Any())
+                return new BaseResponse<PagedResponse<TransactionDto>>("No transactions found for this card", HttpStatusCode.NotFound);
+
+            var pagedResponse = new PagedResponse<TransactionDto>(transactions, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<TransactionDto>>(pagedResponse, "Card transactions retrieved successfully", HttpStatusCode.OK);
+        }
+
 
         public async Task<BaseResponse<PagedResponse<CardDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
