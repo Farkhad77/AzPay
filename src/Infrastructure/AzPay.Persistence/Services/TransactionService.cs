@@ -424,8 +424,8 @@ namespace AzPay.Persistence.Services
                 Id = Guid.NewGuid(),
                 Amount = amount,
                 Type = TransactionType.Transfer,
-                FromAccountId = fromCard.BankAccountId,
-                ToAccountId = toCard.BankAccountId,
+                FromCardId = fromCard.Id,
+                ToCardId = toCard.Id,
                 CreatedAt = DateTime.UtcNow,
                 Description = "Card-to-card transfer with OTP"
             };
@@ -441,8 +441,8 @@ namespace AzPay.Persistence.Services
         public async Task<BaseResponse<TransactionDto>> CardWithdrawAsync(TransactionCardWithdrawDto dto, string userId)
         {
             var card = await _context.Cards
-                .Include(c => c.BankAccount)
-                .FirstOrDefaultAsync(c => c.CardNumber == dto.CardNumber && c.BankAccount.UserId == userId);
+        .FirstOrDefaultAsync(c => c.CardNumber == dto.CardNumber && c.UserId == userId);
+
 
             if (card == null)
                 return new BaseResponse<TransactionDto>("Card not found or not owned by user", HttpStatusCode.Forbidden);
@@ -452,7 +452,6 @@ namespace AzPay.Persistence.Services
             if (blockedCheck != null)
                 return blockedCheck;
 
-            var account = card.BankAccount;
 
             
             if (string.IsNullOrWhiteSpace(dto.PinCode))
@@ -464,20 +463,21 @@ namespace AzPay.Persistence.Services
             if (dto.Amount <= 0)
                 return new BaseResponse<TransactionDto>("Amount must be greater than zero", HttpStatusCode.BadRequest);
 
-            if (account.Balance < dto.Amount)
+            if (card.Balance < dto.Amount)
                 return new BaseResponse<TransactionDto>("Insufficient balance", HttpStatusCode.BadRequest);
 
            
-            account.Balance -= dto.Amount;
+            card.Balance -= dto.Amount;
 
            
             var transaction = new Transaction
             {
+                UserId = userId,
                 Id = Guid.NewGuid(),
                 Amount = dto.Amount,
                 Type = TransactionType.Withdraw,
                 CreatedAt = DateTime.UtcNow,
-                FromAccountId = account.Id,
+                FromCardId = card.Id,
                 Description = $"Withdraw from card {card.CardNumber}"
             };
 
@@ -492,7 +492,8 @@ namespace AzPay.Persistence.Services
                 CreatedAt = transaction.CreatedAt,
                 FromAccountId = transaction.FromAccountId,
                 ToAccountId = transaction.ToAccountId,
-                Description = transaction.Description
+                Description = transaction.Description,
+                
             };
 
             return new BaseResponse<TransactionDto>("Withdraw successful", result, HttpStatusCode.Created);
@@ -518,6 +519,7 @@ namespace AzPay.Persistence.Services
 
             var transaction = new Transaction
             {
+                UserId = userId,
                 Id = Guid.NewGuid(),
                 Amount = dto.Amount,
                 Type = TransactionType.Deposit,
@@ -569,6 +571,7 @@ namespace AzPay.Persistence.Services
             
             var transaction = new Transaction
             {
+                UserId = userId,
                 Id = Guid.NewGuid(),
                 Amount = dto.Amount,
                 Type = TransactionType.Deposit,
